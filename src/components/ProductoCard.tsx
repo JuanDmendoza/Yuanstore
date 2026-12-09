@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { formatearPrecio } from "@/src/domain/monedas";
+import { formatearPrecio, type Moneda } from "@/src/domain/monedas";
+import type { ProductoDTO } from "@/src/domain/producto";
 import {
   TIPOS_FRUTA,
   TIPO_FRUTA_DEFECTO,
@@ -9,14 +10,21 @@ import {
   esFruta,
   precioDeVariante,
   varianteDisponible,
+  type TipoFruta,
 } from "@/src/domain/variantes";
+
+interface ProductoCardProps {
+  producto: ProductoDTO;
+  moneda: Moneda;
+  onAgregar: (item: ProductoDTO) => void;
+}
 
 /**
  * Card minimalista. Las frutas que también se venden físicas muestran pestañas
  * [Perma] [Física]: el precio cambia al instante y el botón + agrega la modalidad elegida.
  */
-export default function ProductoCard({ producto, moneda, onAgregar }) {
-  const [tipo, setTipo] = useState(TIPO_FRUTA_DEFECTO);
+export default function ProductoCard({ producto, moneda, onAgregar }: ProductoCardProps) {
+  const [tipo, setTipo] = useState<TipoFruta>(TIPO_FRUTA_DEFECTO);
   const badge = producto.bestSeller ? "BEST SELLER" : producto.categoria.toUpperCase();
   const tieneVariantes = esFruta(producto) && Boolean(producto.fisica);
   // Si la modalidad elegida está bloqueada, se muestra la primera que sí esté disponible.
@@ -30,7 +38,7 @@ export default function ProductoCard({ producto, moneda, onAgregar }) {
 
   // Feedback visual al agregar: `pulso` cambia en cada clic para reiniciar la animación.
   const [pulso, setPulso] = useState(0);
-  const temporizador = useRef(null);
+  const temporizador = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const agregado = pulso > 0;
   useEffect(() => () => clearTimeout(temporizador.current), []);
 

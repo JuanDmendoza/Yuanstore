@@ -4,9 +4,13 @@
 export const COOKIE_SESION = "yuan_admin";
 export const DURACION_SESION_S = 60 * 60 * 8; // 8 horas
 
+export interface SesionAdmin {
+  usuario: string;
+}
+
 const enc = new TextEncoder();
 
-function secreto() {
+function secreto(): string {
   const s = process.env.SESSION_SECRET;
   if (!s || s.length < 32) {
     throw new Error("Falta SESSION_SECRET (mínimo 32 caracteres) en las variables de entorno");
@@ -14,17 +18,17 @@ function secreto() {
   return s;
 }
 
-function clave() {
+function clave(): Promise<CryptoKey> {
   return crypto.subtle.importKey("raw", enc.encode(secreto()), { name: "HMAC", hash: "SHA-256" }, false, [
     "sign",
     "verify",
   ]);
 }
 
-const aB64 = (bytes) => Buffer.from(bytes).toString("base64url");
+const aB64 = (bytes: Uint8Array): string => Buffer.from(bytes).toString("base64url");
 
 /** Crea el token "payload.firma" para el usuario dado. */
-export async function firmarSesion(usuario) {
+export async function firmarSesion(usuario: string): Promise<string> {
   const payload = aB64(
     enc.encode(JSON.stringify({ u: usuario, exp: Math.floor(Date.now() / 1000) + DURACION_SESION_S }))
   );
@@ -33,19 +37,20 @@ export async function firmarSesion(usuario) {
 }
 
 /** Devuelve `{ usuario }` si el token es válido y no ha expirado; si no, `null`. */
-export async function leerSesion(token) {
+export async function leerSesion(token: string | null | undefined): Promise<SesionAdmin | null> {
   try {
     const [payload, firma] = String(token ?? "").split(".");
     if (!payload || !firma) return null;
     const valida = await crypto.subtle.verify(
       "HMAC",
       await clave(),
-      Buffer.from(firma, "base64url"),
+      new Uint8Array(Buffer.from(firma, "base64url")),
       enc.encode(payload)
     );
     if (!valida) return null;
-    const datos = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
-    if (!datos.u || datos.exp < Math.floor(Date.now() / 1000)) return null;
+    const datos: { u?: unknown; exp?: unknown } = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    if (typeof datos.u !== "string" || !datos.u) return null;
+    if (typeof datos.exp !== "number" || datos.exp < Math.floor(Date.now() / 1000)) return null;
     return { usuario: datos.u };
   } catch {
     return null;

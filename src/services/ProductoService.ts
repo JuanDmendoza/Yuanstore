@@ -1,36 +1,86 @@
 import mongoose from "mongoose";
 import { connectDB } from "@/src/lib/mongodb";
-import Producto, { CATEGORIAS } from "@/src/models/Producto";
-import { MONEDAS_EXTRA, precioEn } from "@/src/domain/monedas";
-import { CloudinaryService } from "@/src/services/CloudinaryService";
+import Producto, { type ProductoDoc } from "@/src/models/Producto";
+import { esCategoria, type Categoria } from "@/src/domain/categorias";
+import { MONEDAS_EXTRA, precioEn, type PreciosPorMoneda } from "@/src/domain/monedas";
+import type { ProductoDTO } from "@/src/domain/producto";
+import { CloudinaryService, type ImagenSubida } from "@/src/services/CloudinaryService";
+
+/** Lo que llega del formulario del admin, sin validar. */
+export interface DatosProductoCrudos {
+  nombre?: unknown;
+  categoria?: unknown;
+  precio?: unknown;
+  precios?: Record<string, unknown>;
+  precioFisica?: unknown;
+  preciosFisica?: Record<string, unknown>;
+  bestSeller?: unknown;
+  disponible?: unknown;
+  permaDisponible?: unknown;
+  fisicaDisponible?: unknown;
+}
+
+/** Campos ya validados, listos para guardar. */
+export interface CamposProducto {
+  nombre: string;
+  categoria: Categoria;
+  precio: number;
+  precios: PreciosPorMoneda;
+  precioFisica: number | null;
+  preciosFisica: PreciosPorMoneda;
+  permaDisponible: boolean;
+  fisicaDisponible: boolean;
+  bestSeller: boolean;
+  disponible: boolean;
+}
+
+/** Documento leído con `.lean()` / `.toObject()`: trae el `_id` y los mapas pueden venir como Map u objeto. */
+type DocLeido = Omit<ProductoDoc, "precios" | "preciosFisica"> & {
+  _id: unknown;
+  precios?: Map<string, number> | Record<string, number>;
+  preciosFisica?: Map<string, number> | Record<string, number>;
+};
+
+/** Subconjunto de File que usa el servicio (evita depender del tipo global en el servidor). */
+export interface ArchivoSubida {
+  size: number;
+  type: string;
+  arrayBuffer(): Promise<ArrayBuffer>;
+}
 
 export class ProductoError extends Error {}
 
+function esArchivo(valor: unknown): valor is ArchivoSubida {
+  return typeof valor === "object" && valor !== null && "arrayBuffer" in valor && "size" in valor && "type" in valor;
+}
+
 export class ProductoService {
   static MAX_IMAGEN_BYTES = 4 * 1024 * 1024;
+
+  readonly cloudinary: CloudinaryService;
 
   constructor(cloudinary = new CloudinaryService()) {
     this.cloudinary = cloudinary;
   }
 
   /** Catálogo activo, serializado a objetos planos (seguros para Client Components). */
-  async listarDisponibles() {
+  async listarDisponibles(): Promise<ProductoDTO[]> {
     await connectDB();
     const docs = await Producto.find({ disponible: true })
       .sort({ bestSeller: -1, precio: -1, nombre: 1 }) // Best Sellers primero; luego precio Perma de mayor a menor
       .lean();
-    return docs.map((d) => this.serializar(d));
+    return docs.map((d) => this.serializar(d as DocLeido));
   }
 
   /** Todos los productos (incluye no disponibles) para el panel de administración. */
-  async listarTodos() {
+  async listarTodos(): Promise<ProductoDTO[]> {
     await connectDB();
     const docs = await Producto.find().sort({ createdAt: -1 }).lean();
-    return docs.map((d) => this.serializar(d));
+    return docs.map((d) => this.serializar(d as DocLeido));
   }
 
   /** Crea un producto; si llega `archivo`, lo sube a Cloudinary y guarda solo la URL. */
-  async crear(datos, archivo) {
+  async crear(datos: DatosProductoCrudos, archivo: unknown): Promise<ProductoDTO> {
     const campos = this.validar(datos);
     const imagen = await this.subirImagen(archivo);
     await connectDB();
@@ -40,7 +90,7 @@ export class ProductoService {
         imagenUrl: imagen?.url ?? "",
         cloudinaryPublicId: imagen?.publicId ?? "",
       });
-      return this.serializar(doc.toObject());
+      return this.serializar(doc.toObject() as DocLeido);
     } catch (err) {
       await this.cloudinary.eliminar(imagen?.publicId);
       throw err;
@@ -48,7 +98,7 @@ export class ProductoService {
   }
 
   /** Actualiza un producto; si llega `archivo`, reemplaza la imagen anterior. */
-  async actualizar(id, datos, archivo) {
+  async actualizar(id: string, datos: DatosProductoCrudos, archivo: unknown): Promise<ProductoDTO> {
     this.validarId(id);
     const campos = this.validar(datos);
     await connectDB();
@@ -69,16 +119,16 @@ export class ProductoService {
       throw err;
     }
     if (imagen) await this.cloudinary.eliminar(publicIdAnterior);
-    return this.serializar(actual.toObject());
+    return this.serializar(actual.toObject() as DocLeido);
   }
 
-  async cambiarDisponible(id, disponible) {
+  async cambiarDisponible(id: string, disponible: unknown): Promise<void> {
     this.validarId(id);
     await connectDB();
     await Producto.findByIdAndUpdate(id, { disponible: Boolean(disponible) });
   }
 
-  async eliminar(id) {
+  async eliminar(id: string): Promise<void> {
     this.validarId(id);
     await connectDB();
     const doc = await Producto.findByIdAndDelete(id);
@@ -88,25 +138,36 @@ export class ProductoService {
   // --- Internos ---------------------------------------------------------
 
   /** Normaliza y valida los campos de texto/número/booleanos de un producto. */
-  validar({ nombre, categoria, precio, precios, precioFisica, preciosFisica, bestSeller, disponible, permaDisponible, fisicaDisponible }) {
+  validar({
+    nombre,
+    categoria,
+    precio,
+    precios,
+    precioFisica,
+    preciosFisica,
+    bestSeller,
+    disponible,
+    permaDisponible,
+    fisicaDisponible,
+  }: DatosProductoCrudos): CamposProducto {
     const nombreLimpio = String(nombre ?? "").trim();
     if (!nombreLimpio) throw new ProductoError("El nombre es obligatorio");
-    if (!CATEGORIAS.includes(categoria)) throw new ProductoError("Categoría inválida");
+    if (!esCategoria(categoria)) throw new ProductoError("Categoría inválida");
     const precioNum = Number(precio);
     if (!Number.isFinite(precioNum) || precioNum < 0) {
       throw new ProductoError("El precio debe ser un número válido (COP)");
     }
     const preciosFijos = this.validarPreciosPorMoneda(precios, precioNum);
     // La versión Física solo existe en frutas y es opcional.
-    let fisica = null;
-    let fisicaFijos = {};
+    let fisica: number | null = null;
+    let fisicaFijos: PreciosPorMoneda = {};
     const hayFisica = categoria === "Fruta" && String(precioFisica ?? "").trim() !== "";
     if (hayFisica) {
-      fisica = Number(precioFisica);
-      if (!Number.isFinite(fisica) || fisica < 0) {
+      const crudoFisica = Number(precioFisica);
+      if (!Number.isFinite(crudoFisica) || crudoFisica < 0) {
         throw new ProductoError("El precio físico debe ser un número válido (COP)");
       }
-      fisica = Math.round(fisica);
+      fisica = Math.round(crudoFisica);
       fisicaFijos = this.validarPreciosPorMoneda(preciosFisica, fisica);
     }
     return {
@@ -125,8 +186,8 @@ export class ProductoService {
   }
 
   /** Precios fijados a mano por moneda; vacío/ausente = conversión automática desde COP. */
-  validarPreciosPorMoneda(precios, precioCOP) {
-    const fijos = {};
+  validarPreciosPorMoneda(precios: Record<string, unknown> | undefined, precioCOP: number): PreciosPorMoneda {
+    const fijos: PreciosPorMoneda = {};
     for (const moneda of MONEDAS_EXTRA) {
       const { codigo } = moneda;
       const crudo = precios?.[codigo];
@@ -142,13 +203,13 @@ export class ProductoService {
     return fijos;
   }
 
-  validarId(id) {
+  validarId(id: string): void {
     if (!mongoose.isValidObjectId(id)) throw new ProductoError("Id de producto inválido");
   }
 
   /** Sube el archivo (File) si existe y es una imagen válida; `null` si no hay archivo. */
-  async subirImagen(archivo) {
-    if (!archivo || typeof archivo === "string" || archivo.size === 0) return null;
+  async subirImagen(archivo: unknown): Promise<ImagenSubida | null> {
+    if (!esArchivo(archivo) || archivo.size === 0) return null;
     if (!archivo.type?.startsWith("image/")) throw new ProductoError("El archivo debe ser una imagen");
     if (archivo.size > ProductoService.MAX_IMAGEN_BYTES) {
       throw new ProductoError("La imagen no puede superar 4 MB");
@@ -156,11 +217,11 @@ export class ProductoService {
     return this.cloudinary.subir(Buffer.from(await archivo.arrayBuffer()));
   }
 
-  mapaAObjeto(mapa) {
+  mapaAObjeto(mapa: Map<string, number> | Record<string, number> | undefined): PreciosPorMoneda {
     return mapa instanceof Map ? Object.fromEntries(mapa) : { ...mapa };
   }
 
-  serializar(doc) {
+  serializar(doc: DocLeido): ProductoDTO {
     return {
       id: String(doc._id),
       nombre: doc.nombre,
@@ -170,7 +231,7 @@ export class ProductoService {
       permaDisponible: doc.permaDisponible !== false,
       fisicaDisponible: doc.fisicaDisponible !== false,
       fisica:
-        doc.categoria === "Fruta" && Number.isFinite(doc.precioFisica)
+        doc.categoria === "Fruta" && typeof doc.precioFisica === "number" && Number.isFinite(doc.precioFisica)
           ? {
               precio: doc.precioFisica,
               precios: this.mapaAObjeto(doc.preciosFisica),

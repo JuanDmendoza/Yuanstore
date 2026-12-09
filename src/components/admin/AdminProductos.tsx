@@ -4,13 +4,21 @@ import { useCallback, useState, useTransition } from "react";
 import { cambiarDisponibleAction, eliminarProductoAction } from "@/app/admin/actions";
 import { logoutAction } from "@/app/admin/auth";
 import { CATEGORIAS } from "@/src/domain/categorias";
-import { MONEDAS, formatearPrecio } from "@/src/domain/monedas";
+import { MONEDAS, formatearPrecio, type ConPrecio } from "@/src/domain/monedas";
+import type { ProductoDTO } from "@/src/domain/producto";
+import type { ResultadoAccion } from "@/src/lib/resultado";
 import { esFruta } from "@/src/domain/variantes";
 import { normalizarTexto } from "@/src/domain/texto";
 import ProductoForm from "./ProductoForm";
 
 /** Filas de precio de un producto: las frutas muestran Perma y, si existe, Física. */
-function variantes(p) {
+interface FilaPrecio {
+  etiqueta: string | null;
+  datos: ConPrecio;
+  bloqueada?: boolean;
+}
+
+function variantes(p: ProductoDTO): FilaPrecio[] {
   if (!esFruta(p)) return [{ etiqueta: null, datos: p }];
   return [
     { etiqueta: "Perma", datos: p, bloqueada: p.permaDisponible === false },
@@ -18,10 +26,10 @@ function variantes(p) {
   ];
 }
 
-export default function AdminProductos({ productos }) {
+export default function AdminProductos({ productos }: { productos: ProductoDTO[] }) {
   // `null` = cerrado, `{}` = nuevo, `{ producto }` = edición.
-  const [edicion, setEdicion] = useState(null);
-  const [error, setError] = useState(null);
+  const [edicion, setEdicion] = useState<{ producto?: ProductoDTO } | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [pendiente, startTransition] = useTransition();
 
   const [busqueda, setBusqueda] = useState("");
@@ -34,7 +42,7 @@ export default function AdminProductos({ productos }) {
 
   const cerrar = useCallback(() => setEdicion(null), []);
 
-  function ejecutar(accion) {
+  function ejecutar(accion: () => Promise<ResultadoAccion>) {
     setError(null);
     startTransition(async () => {
       const res = await accion();
@@ -42,7 +50,7 @@ export default function AdminProductos({ productos }) {
     });
   }
 
-  function eliminar(p) {
+  function eliminar(p: ProductoDTO) {
     if (!window.confirm(`¿Eliminar "${p.nombre}"? Esta acción no se puede deshacer.`)) return;
     ejecutar(() => eliminarProductoAction(p.id));
   }

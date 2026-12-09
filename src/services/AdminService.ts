@@ -8,7 +8,7 @@ export class AdminService {
   static HASH_FALSO = `${"0".repeat(32)}:${"0".repeat(128)}`;
 
   /** `true` si usuario y contraseña son correctos. */
-  async autenticar(usuario, password) {
+  async autenticar(usuario: unknown, password: unknown): Promise<boolean> {
     await connectDB();
     const nombre = String(usuario ?? "").trim().toLowerCase();
     const admin = nombre ? await Admin.findOne({ usuario: nombre }).lean() : null;
@@ -17,7 +17,7 @@ export class AdminService {
   }
 
   /** Crea el admin o actualiza su contraseña. */
-  async guardar(usuario, password) {
+  async guardar(usuario: string, password: string): Promise<void> {
     await connectDB();
     const passwordHash = await hashPassword(password);
     await Admin.findOneAndUpdate(

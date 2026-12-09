@@ -1,16 +1,41 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import type { Carrito } from "@/src/domain/Carrito";
 import { PedidoWhatsApp } from "@/src/domain/PedidoWhatsApp";
-import { formatearMonto } from "@/src/domain/monedas";
+import { formatearMonto, type Moneda } from "@/src/domain/monedas";
+import { NUMERO_WHATSAPP } from "@/src/lib/contacto";
 
-export default function CarritoDrawer({ abierto, onCerrar, carrito, moneda, onCambiar, onQuitar, onVaciar, descartados = [], onCerrarAviso }) {
+interface CarritoDrawerProps {
+  abierto: boolean;
+  onCerrar: () => void;
+  carrito: Carrito;
+  moneda: Moneda;
+  onCambiar: (id: string, delta: number) => void;
+  onQuitar: (id: string) => void;
+  onVaciar: () => void;
+  /** Nombres de productos quitados al reconciliar con el catálogo. */
+  descartados?: string[];
+  onCerrarAviso: () => void;
+}
+
+export default function CarritoDrawer({
+  abierto,
+  onCerrar,
+  carrito,
+  moneda,
+  onCambiar,
+  onQuitar,
+  onVaciar,
+  descartados = [],
+  onCerrarAviso,
+}: CarritoDrawerProps) {
   const [nombre, setNombre] = useState("");
   const [usuarioRoblox, setUsuarioRoblox] = useState("");
   const [intentado, setIntentado] = useState(false);
   const [confirmandoVaciar, setConfirmandoVaciar] = useState(false);
   // Carrito y moneda con los que se abrió WhatsApp. Si el cliente cambia algo después, el aviso desaparece.
-  const [enviado, setEnviado] = useState(null);
+  const [enviado, setEnviado] = useState<{ carrito: Carrito; moneda: Moneda } | null>(null);
   const pedidoIniciado = enviado?.carrito === carrito && enviado?.moneda === moneda && !carrito.vacio;
 
   useEffect(() => {
@@ -20,7 +45,7 @@ export default function CarritoDrawer({ abierto, onCerrar, carrito, moneda, onCa
       setConfirmandoVaciar(false);
       return;
     }
-    const alTeclear = (e) => e.key === "Escape" && onCerrar();
+    const alTeclear = (e: KeyboardEvent) => e.key === "Escape" && onCerrar();
     document.addEventListener("keydown", alTeclear);
     const previo = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -32,16 +57,16 @@ export default function CarritoDrawer({ abierto, onCerrar, carrito, moneda, onCa
 
   const nombreInvalido = intentado && nombre.trim() === "";
 
-  function pedir(e) {
+  function pedir(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setIntentado(true);
     if (nombre.trim() === "" || carrito.vacio) return;
     try {
-      const url = new PedidoWhatsApp({ carrito, nombre, usuarioRoblox, moneda }).url();
+      const url = new PedidoWhatsApp({ carrito, nombre, usuarioRoblox, moneda, telefono: NUMERO_WHATSAPP }).url();
       window.open(url, "_blank", "noopener,noreferrer");
       setEnviado({ carrito, moneda });
     } catch (err) {
-      alert(err.message);
+      alert(err instanceof Error ? err.message : String(err));
     }
   }
 

@@ -2,16 +2,18 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Carrito } from "@/src/domain/Carrito";
+import { Carrito, type ItemCarrito } from "@/src/domain/Carrito";
 import { monedaPorPais } from "@/src/domain/monedas";
+import type { ProductoDTO } from "@/src/domain/producto";
 import { PedidoWhatsApp } from "@/src/domain/PedidoWhatsApp";
 import { normalizarTexto } from "@/src/domain/texto";
+import { NUMERO_WHATSAPP } from "@/src/lib/contacto";
 import Navbar from "@/src/components/Navbar";
 import ProductoCard from "@/src/components/ProductoCard";
 import CarritoDrawer from "@/src/components/CarritoDrawer";
 import WhatsAppFlotante, { ICONO_WHATSAPP, MENSAJE_WHATSAPP } from "@/src/components/WhatsAppFlotante";
 
-const FILTROS = [
+const FILTROS: { id: string; etiqueta: string; coincide: (p: ProductoDTO) => boolean }[] = [
   { id: "todos", etiqueta: "Todos", coincide: () => true },
   { id: "best", etiqueta: "Best Seller", coincide: (p) => p.bestSeller },
   { id: "fruta", etiqueta: "Fruta", coincide: (p) => p.categoria === "Fruta" },
@@ -19,7 +21,6 @@ const FILTROS = [
   { id: "skin", etiqueta: "Skin", coincide: (p) => p.categoria === "Skin" },
 ];
 
-const NUMERO_WHATSAPP = String(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "").replace(/\D/g, "");
 
 const REDES = [
   ...(NUMERO_WHATSAPP
@@ -45,10 +46,16 @@ const REDES = [
   },
 ];
 
-export default function TiendaClient({ productos, errorCatalogo = false, pais = "" }) {
-  const [items, setItems] = useState([]);
+interface TiendaClientProps {
+  productos: ProductoDTO[];
+  errorCatalogo?: boolean;
+  pais?: string;
+}
+
+export default function TiendaClient({ productos, errorCatalogo = false, pais = "" }: TiendaClientProps) {
+  const [items, setItems] = useState<ItemCarrito[]>([]);
   const [hidratado, setHidratado] = useState(false);
-  const [descartados, setDescartados] = useState([]);
+  const [descartados, setDescartados] = useState<string[]>([]);
   const [busqueda, setBusqueda] = useState("");
   const [filtro, setFiltro] = useState("todos");
   const [moneda, setMoneda] = useState(() => monedaPorPais(pais));
@@ -61,7 +68,7 @@ export default function TiendaClient({ productos, errorCatalogo = false, pais = 
   // con el catálogo vigente. Si el catálogo no cargó, no se toca el carrito.
   useEffect(() => {
     // localStorage solo existe en el cliente: se lee tras hidratar para no romper el SSR.
-    const guardado = Carrito.cargar();
+    const guardado = Carrito.cargar(window.localStorage);
     if (!errorCatalogo) guardado.reconciliar(productos);
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setItems(guardado.items);
@@ -70,25 +77,25 @@ export default function TiendaClient({ productos, errorCatalogo = false, pais = 
   }, [productos, errorCatalogo]);
 
   useEffect(() => {
-    if (hidratado) carrito.guardar();
+    if (hidratado) carrito.guardar(window.localStorage);
   }, [carrito, hidratado]);
 
-  const agregar = useCallback((producto) => {
+  const agregar = useCallback((producto: ProductoDTO) => {
     setItems(new Carrito(items).agregar(producto).items);
   }, [items]);
-  const cambiar = (id, delta) => setItems(new Carrito(items).cambiarCantidad(id, delta).items);
-  const quitar = (id) => setItems(new Carrito(items).quitar(id).items);
+  const cambiar = (id: string, delta: number) => setItems(new Carrito(items).cambiarCantidad(id, delta).items);
+  const quitar = (id: string) => setItems(new Carrito(items).quitar(id).items);
   const vaciar = () => setItems([]);
   const cerrar = useCallback(() => setDrawerAbierto(false), []);
 
   // Con productos en el carrito, el botón flotante envía el pedido en vez de una consulta.
   const pedidoFlotante = useMemo(() => {
-    const pedido = new PedidoWhatsApp({ carrito, moneda, nombreObligatorio: false });
+    const pedido = new PedidoWhatsApp({ carrito, moneda, telefono: NUMERO_WHATSAPP, nombreObligatorio: false });
     return pedido.valido ? pedido.url() : undefined;
   }, [carrito, moneda]);
 
   const visibles = useMemo(() => {
-    const { coincide } = FILTROS.find((f) => f.id === filtro);
+    const { coincide } = FILTROS.find((f) => f.id === filtro) ?? FILTROS[0];
     const q = normalizarTexto(busqueda);
     return productos.filter((p) => coincide(p) && normalizarTexto(p.nombre).includes(q));
   }, [productos, filtro, busqueda]);

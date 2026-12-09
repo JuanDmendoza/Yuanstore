@@ -2,19 +2,29 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { MONEDAS, formatearMonto } from "@/src/domain/monedas";
+import { MONEDAS, formatearMonto, type Moneda } from "@/src/domain/monedas";
+import type { Carrito } from "@/src/domain/Carrito";
 
-export default function Navbar({ busqueda, onBusqueda, moneda, onMoneda, carrito, onAbrirCarrito }) {
+interface NavbarProps {
+  busqueda: string;
+  onBusqueda: (valor: string) => void;
+  moneda: Moneda;
+  onMoneda: (moneda: Moneda) => void;
+  carrito: Carrito;
+  onAbrirCarrito: () => void;
+}
+
+export default function Navbar({ busqueda, onBusqueda, moneda, onMoneda, carrito, onAbrirCarrito }: NavbarProps) {
   const [menuMoneda, setMenuMoneda] = useState(false);
-  const selectorMoneda = useRef(null);
+  const selectorMoneda = useRef<HTMLDivElement>(null);
 
   // Cierra el menú de monedas al hacer clic/tocar fuera de él o al pulsar Escape.
   useEffect(() => {
     if (!menuMoneda) return;
-    const alPulsarFuera = (e) => {
-      if (!selectorMoneda.current?.contains(e.target)) setMenuMoneda(false);
+    const alPulsarFuera = (e: PointerEvent) => {
+      if (!selectorMoneda.current?.contains(e.target as Node)) setMenuMoneda(false);
     };
-    const alTeclear = (e) => e.key === "Escape" && setMenuMoneda(false);
+    const alTeclear = (e: KeyboardEvent) => e.key === "Escape" && setMenuMoneda(false);
     document.addEventListener("pointerdown", alPulsarFuera);
     document.addEventListener("keydown", alTeclear);
     return () => {

@@ -12,12 +12,12 @@ export class LimiteLoginService {
   static VENTANA_MS = 15 * 60 * 1000;
 
   /** No se guarda la IP en claro. */
-  static clave(ip) {
+  static clave(ip: string): string {
     return createHash("sha256").update(String(ip)).digest("hex");
   }
 
   /** `true` si la IP agotó sus intentos en la ventana actual. */
-  async bloqueada(ip) {
+  async bloqueada(ip: string): Promise<boolean> {
     await connectDB();
     const registro = await IntentoLogin.exists({
       clave: LimiteLoginService.clave(ip),
@@ -31,7 +31,7 @@ export class LimiteLoginService {
    * Suma un fallo de forma atómica. Si no hay registro o la ventana ya venció
    * (aunque el TTL aún no lo haya borrado), arranca una ventana nueva con 1 fallo.
    */
-  async registrarFallo(ip) {
+  async registrarFallo(ip: string): Promise<void> {
     await connectDB();
     const ahora = new Date();
     const vence = new Date(ahora.getTime() + LimiteLoginService.VENTANA_MS);
@@ -51,7 +51,7 @@ export class LimiteLoginService {
   }
 
   /** Borra el contador tras un login correcto. */
-  async limpiar(ip) {
+  async limpiar(ip: string): Promise<void> {
     await connectDB();
     await IntentoLogin.deleteOne({ clave: LimiteLoginService.clave(ip) });
   }

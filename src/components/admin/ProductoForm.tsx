@@ -3,13 +3,27 @@
 import { useActionState, useEffect, useState } from "react";
 import { guardarProductoAction } from "@/app/admin/actions";
 import { CATEGORIAS } from "@/src/domain/categorias";
-import { MONEDAS_EXTRA, formatearMonto, precioEn } from "@/src/domain/monedas";
+import { MONEDAS_EXTRA, formatearMonto, precioEn, type ConPrecio } from "@/src/domain/monedas";
+import type { ProductoDTO } from "@/src/domain/producto";
 
 const campo =
   "w-full rounded-lg border border-borde bg-fondo px-3 py-2 text-sm text-texto outline-none transition placeholder:text-suave/60 focus:border-acento";
 
 /** Precio en COP + precios opcionales por moneda para una modalidad (Perma, Física o único). */
-function GrupoPrecios({ titulo, nameBase, namePrefijo, obligatorio, base, onBase, datos, ayuda }) {
+interface GrupoPreciosProps {
+  titulo: string;
+  nameBase: string;
+  namePrefijo: string;
+  obligatorio?: boolean;
+  /** Precio en COP tal como está en el input (texto). */
+  base: string;
+  onBase: (valor: string) => void;
+  /** Precios guardados de esta modalidad; solo se precargan los fijados a mano. */
+  datos?: ConPrecio | null;
+  ayuda?: string;
+}
+
+function GrupoPrecios({ titulo, nameBase, namePrefijo, obligatorio = false, base, onBase, datos, ayuda }: GrupoPreciosProps) {
   return (
     <div className="grid gap-2">
       <p className="text-xs font-semibold text-texto">{titulo}</p>
@@ -37,8 +51,10 @@ function GrupoPrecios({ titulo, nameBase, namePrefijo, obligatorio, base, onBase
                 type="number"
                 min="0"
                 step="0.01"
-                // Al editar se muestra el precio vigente (el fijado a mano o, si no hay, el convertido).
-                defaultValue={datos ? precioEn(datos, m) : undefined}
+                // Solo se precarga el precio fijado a mano. Los automáticos quedan vacíos (el placeholder
+                // muestra la conversión en vivo): si se precargaran, al cambiar el COP se enviarían los
+                // montos viejos y el servidor los guardaría como fijos, rompiendo la conversión.
+                defaultValue={datos?.precios?.[m.codigo] ?? ""}
                 placeholder={auto === null ? "Auto" : `Auto: ${formatearMonto(auto, m)}`}
                 className={campo}
               />
@@ -52,19 +68,30 @@ function GrupoPrecios({ titulo, nameBase, namePrefijo, obligatorio, base, onBase
 }
 
 /** Formulario de alta/edición. Si recibe `producto`, edita; si no, crea. */
-export default function ProductoForm({ producto, onListo, onCancelar }) {
+interface ProductoFormProps {
+  producto?: ProductoDTO;
+  onListo: () => void;
+  onCancelar: () => void;
+}
+
+export default function ProductoForm({ producto, onListo, onCancelar }: ProductoFormProps) {
   const [estado, accion, pendiente] = useActionState(guardarProductoAction, null);
-  const [vista, setVista] = useState(null);
+  const [vista, setVista] = useState<string | null>(null);
   const [precio, setPrecio] = useState(producto?.precio?.toString() ?? "");
   const [precioFisica, setPrecioFisica] = useState(producto?.fisica?.precio?.toString() ?? "");
-  const [categoria, setCategoria] = useState(producto?.categoria ?? CATEGORIAS[0]);
+  const [categoria, setCategoria] = useState<string>(producto?.categoria ?? CATEGORIAS[0]);
   const esFruta = categoria === "Fruta";
 
   useEffect(() => {
     if (estado?.ok) onListo();
   }, [estado, onListo]);
 
-  useEffect(() => () => vista && URL.revokeObjectURL(vista), [vista]);
+  useEffect(
+    () => () => {
+      if (vista) URL.revokeObjectURL(vista);
+    },
+    [vista]
+  );
 
   const imagenActual = vista ?? producto?.imagen ?? "";
 

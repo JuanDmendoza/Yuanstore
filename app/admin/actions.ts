@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { MONEDAS_EXTRA } from "@/src/domain/monedas";
 import { ProductoError, ProductoService } from "@/src/services/ProductoService";
-
 import { rechazarSinSesion } from "@/src/lib/adminAuth";
+import type { ResultadoAccion } from "@/src/lib/resultado";
 
 // Cada acción verifica la sesión del admin por su cuenta (además del proxy): las Server
 // Actions son endpoints POST públicos y no deben depender solo de la ruta.
@@ -14,14 +14,17 @@ function refrescar() {
   revalidatePath("/admin");
 }
 
-function mensajeDeError(err) {
+function mensajeDeError(err: unknown): string {
   if (err instanceof ProductoError) return err.message;
   console.error(err);
   return "Ocurrió un error inesperado. Intenta de nuevo.";
 }
 
 /** Crea o edita (si viene `id`) un producto. Pensada para `useActionState`. */
-export async function guardarProductoAction(_estado, formData) {
+export async function guardarProductoAction(
+  _estado: ResultadoAccion | null,
+  formData: FormData
+): Promise<ResultadoAccion> {
   const sinSesion = await rechazarSinSesion();
   if (sinSesion) return sinSesion;
   const id = String(formData.get("id") ?? "");
@@ -54,7 +57,7 @@ export async function guardarProductoAction(_estado, formData) {
   return { ok: true, error: null, marca: Date.now() };
 }
 
-export async function cambiarDisponibleAction(id, disponible) {
+export async function cambiarDisponibleAction(id: string, disponible: boolean): Promise<ResultadoAccion> {
   const sinSesion = await rechazarSinSesion();
   if (sinSesion) return sinSesion;
   try {
@@ -66,7 +69,7 @@ export async function cambiarDisponibleAction(id, disponible) {
   return { ok: true, error: null };
 }
 
-export async function eliminarProductoAction(id) {
+export async function eliminarProductoAction(id: string): Promise<ResultadoAccion> {
   const sinSesion = await rechazarSinSesion();
   if (sinSesion) return sinSesion;
   try {
