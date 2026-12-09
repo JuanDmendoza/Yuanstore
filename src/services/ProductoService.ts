@@ -3,6 +3,7 @@ import { connectDB } from "@/src/lib/mongodb";
 import Producto, { type ProductoDoc } from "@/src/models/Producto";
 import { esCategoria, type Categoria } from "@/src/domain/categorias";
 import { MONEDAS, MONEDA_DEFECTO, precioEn, type Moneda, type PreciosPorMoneda } from "@/src/domain/monedas";
+import { errorDeImagen } from "@/src/domain/imagen";
 import type { ProductoDTO } from "@/src/domain/producto";
 import { CloudinaryService, type ImagenSubida } from "@/src/services/CloudinaryService";
 
@@ -55,8 +56,6 @@ function esArchivo(valor: unknown): valor is ArchivoSubida {
 }
 
 export class ProductoService {
-  static MAX_IMAGEN_BYTES = 4 * 1024 * 1024;
-
   readonly cloudinary: CloudinaryService;
   /** Monedas con las tasas vigentes: deciden si un precio por moneda es fijo o automático. */
   readonly monedas: readonly Moneda[];
@@ -214,10 +213,8 @@ export class ProductoService {
   /** Sube el archivo (File) si existe y es una imagen válida; `null` si no hay archivo. */
   async subirImagen(archivo: unknown): Promise<ImagenSubida | null> {
     if (!esArchivo(archivo) || archivo.size === 0) return null;
-    if (!archivo.type?.startsWith("image/")) throw new ProductoError("El archivo debe ser una imagen");
-    if (archivo.size > ProductoService.MAX_IMAGEN_BYTES) {
-      throw new ProductoError("La imagen no puede superar 4 MB");
-    }
+    const error = errorDeImagen(archivo);
+    if (error) throw new ProductoError(error);
     return this.cloudinary.subir(Buffer.from(await archivo.arrayBuffer()));
   }
 

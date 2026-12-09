@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { guardarProductoAction } from "@/app/admin/actions";
 import { CATEGORIAS } from "@/src/domain/categorias";
+import { errorDeImagen } from "@/src/domain/imagen";
 import { formatearMonto, precioEn, type ConPrecio, type Moneda } from "@/src/domain/monedas";
 import type { ProductoDTO } from "@/src/domain/producto";
 
@@ -82,6 +83,7 @@ export default function ProductoForm({ producto, monedas, onListo, onCancelar }:
   const monedasExtra = monedas.slice(1);
   const [estado, accion, pendiente] = useActionState(guardarProductoAction, null);
   const [vista, setVista] = useState<string | null>(null);
+  const [errorImagen, setErrorImagen] = useState<string | null>(null);
   const [precio, setPrecio] = useState(producto?.precio?.toString() ?? "");
   const [precioFisica, setPrecioFisica] = useState(producto?.fisica?.precio?.toString() ?? "");
   const [categoria, setCategoria] = useState<string>(producto?.categoria ?? CATEGORIAS[0]);
@@ -127,7 +129,10 @@ export default function ProductoForm({ producto, monedas, onListo, onCancelar }:
             className="w-full min-w-0 text-[11px] file:mr-2 file:rounded file:border-0 file:bg-borde file:px-2 file:py-1 file:text-texto"
             onChange={(e) => {
               const f = e.target.files?.[0];
-              setVista(f ? URL.createObjectURL(f) : null);
+              const error = f ? errorDeImagen(f) : null;
+              setErrorImagen(error);
+              if (error) e.target.value = ""; // no se envía un archivo inválido
+              setVista(f && !error ? URL.createObjectURL(f) : null);
             }}
           />
           <span>Máx. 4 MB. Se guarda en Cloudinary.</span>
@@ -225,6 +230,12 @@ export default function ProductoForm({ producto, monedas, onListo, onCancelar }:
           </div>
         </div>
       </div>
+
+      {errorImagen && (
+        <p role="alert" className="mt-4 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+          {errorImagen}
+        </p>
+      )}
 
       {estado?.error && (
         <p role="alert" className="mt-4 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300">
