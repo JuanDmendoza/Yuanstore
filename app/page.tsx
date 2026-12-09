@@ -1,22 +1,27 @@
 import { headers } from "next/headers";
-import { connection } from "next/server";
 import { Suspense } from "react";
 import TiendaClient from "@/src/components/TiendaClient";
-import { ProductoService } from "@/src/services/ProductoService";
+import type { ProductoDTO } from "@/src/domain/producto";
+import { MONEDAS, type Moneda } from "@/src/domain/monedas";
+import { catalogoDisponible, monedasVigentes } from "@/src/services/catalogo";
 
 async function Catalogo() {
-  await connection(); // se lee en cada petición, nunca se prerenderiza
-  let productos: Awaited<ReturnType<ProductoService["listarDisponibles"]>> = [];
+  // Vercel envía el país (ISO-2) del visitante; sirve para preseleccionar la moneda.
+  // Se lee primero y fuera del caché: es lo único propio de cada petición.
+  const pais = (await headers()).get("x-vercel-ip-country") ?? "";
+  let productos: ProductoDTO[] = [];
   let errorCatalogo = false;
-  try {
-    productos = await new ProductoService().listarDisponibles();
-  } catch (err) {
-    console.error("No se pudo leer el catálogo de MongoDB:", err);
+  const [catalogo, tasas] = await Promise.allSettled([catalogoDisponible(), monedasVigentes()]);
+  if (catalogo.status === "fulfilled") productos = catalogo.value;
+  else {
+    console.error("No se pudo leer el catálogo de MongoDB:", catalogo.reason);
     errorCatalogo = true;
   }
-  // Vercel envía el país (ISO-2) del visitante; sirve para preseleccionar la moneda.
-  const pais = (await headers()).get("x-vercel-ip-country") ?? "";
-  return <TiendaClient productos={productos} errorCatalogo={errorCatalogo} pais={pais} />;
+  // Sin tasas configuradas legibles, la tienda sigue vendiendo con las del código.
+  let monedas: readonly Moneda[] = MONEDAS;
+  if (tasas.status === "fulfilled") monedas = tasas.value;
+  else console.error("No se pudieron leer las tasas de cambio; se usan las por defecto:", tasas.reason);
+  return <TiendaClient productos={productos} errorCatalogo={errorCatalogo} pais={pais} monedas={monedas} />;
 }
 
 export default function Home() {

@@ -40,14 +40,18 @@ Inspirado en el logo oficial ubicado en `public/logo-yuan.jpeg` (fondo negro abi
 
 ## 4. Arquitectura de Carpetas y Clases
 Mantén separada la lógica de dominio de los componentes visuales:
-- `src/lib/mongodb.js`: Conexión singleton cacheada a MongoDB Atlas.
-- `src/models/Producto.js`: Esquema Mongoose (`nombre`, `categoria`, `precio`, `cloudinaryPublicId`, `imagenUrl`, `disponible`, `bestSeller`).
-- `src/services/CloudinaryService.js`: Clase para construir URLs optimizadas (`f_auto,q_auto,w_500`).
-- `src/services/ProductoService.js`: Clase repositorio para consultar y serializar el catálogo activo desde MongoDB.
-- `src/domain/Carrito.js`: Clase pura para gestión de ítems, cantidades, persistencia en `localStorage` y cálculo de totales.
-- `src/domain/PedidoWhatsApp.js`: Clase para formatear el mensaje del pedido (nombre, usuario de juego, lista de ítems y total) y generar la URL `wa.me`.
-- `src/components/`: Componentes React (`TiendaClient.jsx`, `Navbar.jsx`, `ProductoCard.jsx`, `CarritoDrawer.jsx`).
+- `src/lib/mongodb.ts`: Conexión singleton cacheada a MongoDB Atlas.
+- `src/models/Producto.ts`: Esquema Mongoose (`nombre`, `categoria`, `precio`, `cloudinaryPublicId`, `imagenUrl`, `disponible`, `bestSeller`).
+- `src/services/CloudinaryService.ts`: Clase para construir URLs optimizadas (`f_auto,q_auto,w_500`).
+- `src/services/ProductoService.ts`: Clase repositorio para consultar y serializar el catálogo activo desde MongoDB.
+- `src/domain/Carrito.ts`: Clase pura para gestión de ítems, cantidades, persistencia en `localStorage` y cálculo de totales.
+- `src/domain/PedidoWhatsApp.ts`: Clase para formatear el mensaje del pedido (nombre, usuario de juego, lista de ítems y total) y generar la URL `wa.me`.
+- `src/models/Configuracion.ts` + `src/services/ConfiguracionService.ts`: tasas de cambio y comisiones editables desde `/admin` (colección `configuraciones`, `clave: "monedas"`). Las de `src/domain/monedas.ts` son solo los valores por defecto; `aplicarAjustes` las combina. La tienda las lee cacheadas con `monedasVigentes()` (`src/services/catalogo.ts`, tag `monedas`).
+- `src/domain/producto.ts`: Tipo `ProductoDTO`, contrato compartido entre `ProductoService.serializar`, las páginas y los componentes.
+- `src/components/`: Componentes React (`TiendaClient.tsx`, `Navbar.tsx`, `ProductoCard.tsx`, `CarritoDrawer.tsx`).
 
 ## 5. Notas del repo
+- Todo `src/` y `app/` está en TypeScript (`strict`). El dominio no lee `process.env` ni `localStorage`: la UI los inyecta.
+- `src/lib/password.mjs` se queda en JS porque `scripts/crear-admin.mjs` lo ejecuta con Node; sus tipos están en `password.d.mts`.
 - `app/` está en la raíz (no en `src/`); el alias `@/*` apunta a la raíz, así que se importa como `@/src/...`.
 - Next.js 16 con `cacheComponents: true`: lee `node_modules/next/dist/docs/` antes de escribir código de páginas/datos (ver `AGENTS.md`).
