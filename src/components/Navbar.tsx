@@ -2,19 +2,21 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { MONEDAS, formatearMonto, type Moneda } from "@/src/domain/monedas";
+import { formatearMonto, type Moneda } from "@/src/domain/monedas";
 import type { Carrito } from "@/src/domain/Carrito";
 
 interface NavbarProps {
   busqueda: string;
   onBusqueda: (valor: string) => void;
   moneda: Moneda;
+  /** Monedas seleccionables, con las tasas vigentes. */
+  monedas: readonly Moneda[];
   onMoneda: (moneda: Moneda) => void;
   carrito: Carrito;
   onAbrirCarrito: () => void;
 }
 
-export default function Navbar({ busqueda, onBusqueda, moneda, onMoneda, carrito, onAbrirCarrito }: NavbarProps) {
+export default function Navbar({ busqueda, onBusqueda, moneda, monedas, onMoneda, carrito, onAbrirCarrito }: NavbarProps) {
   const [menuMoneda, setMenuMoneda] = useState(false);
   const selectorMoneda = useRef<HTMLDivElement>(null);
 
@@ -91,7 +93,7 @@ export default function Navbar({ busqueda, onBusqueda, moneda, onMoneda, carrito
                 role="listbox"
                 className="absolute right-0 mt-2 min-w-28 overflow-hidden rounded-lg border border-borde bg-superficie shadow-xl"
               >
-                {MONEDAS.map((m) => (
+                {monedas.map((m) => (
                   <li key={m.codigo}>
                     <button
                       type="button"

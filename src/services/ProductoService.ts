@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import { connectDB } from "@/src/lib/mongodb";
 import Producto, { type ProductoDoc } from "@/src/models/Producto";
 import { esCategoria, type Categoria } from "@/src/domain/categorias";
-import { MONEDAS_EXTRA, precioEn, type PreciosPorMoneda } from "@/src/domain/monedas";
+import { MONEDAS, MONEDA_DEFECTO, precioEn, type Moneda, type PreciosPorMoneda } from "@/src/domain/monedas";
 import type { ProductoDTO } from "@/src/domain/producto";
 import { CloudinaryService, type ImagenSubida } from "@/src/services/CloudinaryService";
 
@@ -58,9 +58,12 @@ export class ProductoService {
   static MAX_IMAGEN_BYTES = 4 * 1024 * 1024;
 
   readonly cloudinary: CloudinaryService;
+  /** Monedas con las tasas vigentes: deciden si un precio por moneda es fijo o automático. */
+  readonly monedas: readonly Moneda[];
 
-  constructor(cloudinary = new CloudinaryService()) {
+  constructor({ cloudinary = new CloudinaryService(), monedas = MONEDAS }: { cloudinary?: CloudinaryService; monedas?: readonly Moneda[] } = {}) {
     this.cloudinary = cloudinary;
+    this.monedas = monedas;
   }
 
   /** Catálogo activo, serializado a objetos planos (seguros para Client Components). */
@@ -188,7 +191,8 @@ export class ProductoService {
   /** Precios fijados a mano por moneda; vacío/ausente = conversión automática desde COP. */
   validarPreciosPorMoneda(precios: Record<string, unknown> | undefined, precioCOP: number): PreciosPorMoneda {
     const fijos: PreciosPorMoneda = {};
-    for (const moneda of MONEDAS_EXTRA) {
+    for (const moneda of this.monedas) {
+      if (moneda.codigo === MONEDA_DEFECTO.codigo) continue;
       const { codigo } = moneda;
       const crudo = precios?.[codigo];
       if (crudo === undefined || crudo === null || String(crudo).trim() === "") continue;

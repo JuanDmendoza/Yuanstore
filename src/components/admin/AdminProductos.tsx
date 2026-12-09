@@ -4,12 +4,13 @@ import { useCallback, useState, useTransition } from "react";
 import { cambiarDisponibleAction, eliminarProductoAction } from "@/app/admin/actions";
 import { logoutAction } from "@/app/admin/auth";
 import { CATEGORIAS } from "@/src/domain/categorias";
-import { MONEDAS, formatearPrecio, type ConPrecio } from "@/src/domain/monedas";
+import { formatearPrecio, type ConPrecio, type Moneda } from "@/src/domain/monedas";
 import type { ProductoDTO } from "@/src/domain/producto";
 import type { ResultadoAccion } from "@/src/lib/resultado";
 import { esFruta } from "@/src/domain/variantes";
 import { normalizarTexto } from "@/src/domain/texto";
 import ProductoForm from "./ProductoForm";
+import TasasForm from "./TasasForm";
 
 /** Filas de precio de un producto: las frutas muestran Perma y, si existe, Física. */
 interface FilaPrecio {
@@ -26,9 +27,16 @@ function variantes(p: ProductoDTO): FilaPrecio[] {
   ];
 }
 
-export default function AdminProductos({ productos }: { productos: ProductoDTO[] }) {
+interface AdminProductosProps {
+  productos: ProductoDTO[];
+  /** Monedas con las tasas vigentes (la primera es COP). */
+  monedas: Moneda[];
+}
+
+export default function AdminProductos({ productos, monedas }: AdminProductosProps) {
   // `null` = cerrado, `{}` = nuevo, `{ producto }` = edición.
   const [edicion, setEdicion] = useState<{ producto?: ProductoDTO } | null>(null);
+  const [editandoTasas, setEditandoTasas] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pendiente, startTransition] = useTransition();
 
@@ -41,6 +49,7 @@ export default function AdminProductos({ productos }: { productos: ProductoDTO[]
   );
 
   const cerrar = useCallback(() => setEdicion(null), []);
+  const cerrarTasas = useCallback(() => setEditandoTasas(false), []);
 
   function ejecutar(accion: () => Promise<ResultadoAccion>) {
     setError(null);
@@ -63,6 +72,15 @@ export default function AdminProductos({ productos }: { productos: ProductoDTO[]
           <p className="text-sm text-suave">{productos.length} en el catálogo</p>
         </div>
         <div className="flex items-center gap-2">
+          {!editandoTasas && (
+            <button
+              type="button"
+              onClick={() => setEditandoTasas(true)}
+              className="rounded-lg border border-borde px-3 py-2 text-sm text-texto transition hover:border-acento"
+            >
+              Tasas
+            </button>
+          )}
           {!edicion && (
             <button
               type="button"
@@ -83,11 +101,18 @@ export default function AdminProductos({ productos }: { productos: ProductoDTO[]
         </div>
       </header>
 
+      {editandoTasas && (
+        <div className="mt-5">
+          <TasasForm monedas={monedas} onListo={cerrarTasas} onCancelar={cerrarTasas} />
+        </div>
+      )}
+
       {edicion && (
         <div className="mt-5">
           <ProductoForm
             key={edicion.producto?.id ?? "nuevo"}
             producto={edicion.producto}
+            monedas={monedas}
             onListo={cerrar}
             onCancelar={cerrar}
           />
@@ -164,8 +189,8 @@ export default function AdminProductos({ productos }: { productos: ProductoDTO[]
                     >
                       {etiqueta && <span className="font-semibold text-texto">{etiqueta}</span>}
                       {bloqueada && <span className="font-bold text-red-300">BLOQUEADA</span>}
-                      <span className="whitespace-nowrap font-bold text-acento">{formatearPrecio(datos)}</span>
-                      {MONEDAS.slice(1).map((m) => (
+                      <span className="whitespace-nowrap font-bold text-acento">{formatearPrecio(datos, monedas[0])}</span>
+                      {monedas.slice(1).map((m) => (
                         <span key={m.codigo} className="whitespace-nowrap">
                           {formatearPrecio(datos, m)}
                           {datos.precios?.[m.codigo] !== undefined && " ✎"}

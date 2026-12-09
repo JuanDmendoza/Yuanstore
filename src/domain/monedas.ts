@@ -2,7 +2,10 @@
  * Monedas/países soportados. Para agregar uno nuevo basta una entrada más:
  * `tasa` = unidades de la moneda por 1 COP (los precios base están en COP).
  * Cada producto puede fijar un precio propio por moneda (`producto.precios`);
- * si no lo tiene, se convierte desde COP con esta tasa (aproximada: ajústala aquí).
+ * si no lo tiene, se convierte desde COP con la tasa.
+ *
+ * Las tasas y comisiones de aquí son solo los valores por defecto: el admin las ajusta en
+ * /admin (colección `configuraciones` de MongoDB) y se aplican con `aplicarAjustes`.
  */
 const DEFINICIONES = [
   { codigo: "COP", bandera: "🇨🇴", locale: "es-CO", tasa: 1, decimales: 0 },
@@ -37,6 +40,40 @@ export const MONEDAS: readonly Moneda[] = DEFINICIONES;
 
 export const MONEDA_DEFECTO: Moneda = MONEDAS[0];
 
+/** Ajuste editable desde el admin. `tasa` = unidades por 1 COP; `comision` en fracción (0.054 = 5,4%). */
+export interface AjusteMoneda {
+  tasa?: number;
+  comision?: number;
+}
+
+export type AjustesMonedas = Partial<Record<CodigoMoneda, AjusteMoneda>>;
+
+export function esCodigoMoneda(valor: unknown): valor is CodigoMoneda {
+  return MONEDAS.some((m) => m.codigo === valor);
+}
+
+const esNumeroValido = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
+
+/**
+ * Monedas con las tasas/comisiones guardadas aplicadas sobre los valores por defecto.
+ * La moneda base (COP) siempre conserva tasa 1. Valores inválidos se ignoran.
+ */
+export function aplicarAjustes(ajustes: AjustesMonedas | null | undefined): Moneda[] {
+  return MONEDAS.map((m) => {
+    const ajuste = m === MONEDA_DEFECTO ? undefined : ajustes?.[m.codigo];
+    if (!ajuste) return { ...m };
+    const tasa = esNumeroValido(ajuste.tasa) && ajuste.tasa > 0 ? ajuste.tasa : m.tasa;
+    const comision =
+      esNumeroValido(ajuste.comision) && ajuste.comision >= 0 && ajuste.comision < 1 ? ajuste.comision : m.comision;
+    return { ...m, tasa, comision };
+  });
+}
+
+/** Busca una moneda por código en la lista dada (por defecto, la base). */
+export function monedaPorCodigo(codigo: unknown, monedas: readonly Moneda[] = MONEDAS): Moneda | undefined {
+  return monedas.find((m) => m.codigo === codigo);
+}
+
 const MONEDA_POR_PAIS: Record<string, CodigoMoneda> = { CO: "COP", MX: "MXN", PE: "PEN" };
 
 /**
@@ -44,11 +81,12 @@ const MONEDA_POR_PAIS: Record<string, CodigoMoneda> = { CO: "COP", MX: "MXN", PE
  * Colombia, México y Perú usan la suya; cualquier otro país paga en USD.
  * Sin dato de país (desarrollo local, sin cabecera) se usa la moneda por defecto.
  */
-export function monedaPorPais(pais: string | null | undefined): Moneda {
+export function monedaPorPais(pais: string | null | undefined, monedas: readonly Moneda[] = MONEDAS): Moneda {
   const codigo = String(pais ?? "").trim().toUpperCase();
-  if (!codigo) return MONEDA_DEFECTO;
+  const base = monedas[0] ?? MONEDA_DEFECTO;
+  if (!codigo) return base;
   const objetivo = MONEDA_POR_PAIS[codigo] ?? "USD";
-  return MONEDAS.find((m) => m.codigo === objetivo) ?? MONEDA_DEFECTO;
+  return monedaPorCodigo(objetivo, monedas) ?? base;
 }
 
 /** Monedas distintas a la base (COP), cuyo precio se puede fijar a mano. */

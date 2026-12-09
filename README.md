@@ -1,36 +1,66 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Yuan Store
 
-## Getting Started
+Tienda web e-commerce minimalista para la venta de ítems digitales de Blox Fruits (frutas permanentes/físicas, gamepasses y skins), con catálogo en MongoDB Atlas, imágenes en Cloudinary, soporte multimoneda y checkout directo vía WhatsApp.
 
-First, run the development server:
+## Stack
+
+- **Framework:** Next.js 16 (App Router) + React 19
+- **Estilos:** Tailwind CSS v4
+- **Base de datos:** MongoDB Atlas con Mongoose
+- **Imágenes:** Cloudinary
+
+## Variables de entorno
+
+Copia `.env.example` a `.env.local` y completa los valores:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Variable | Descripción |
+| --- | --- |
+| `MONGODB_URI` | Cadena de conexión a MongoDB Atlas. |
+| `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | Cloud name de Cloudinary para construir URLs públicas optimizadas. |
+| `CLOUDINARY_URL` | Credenciales de Cloudinary (`cloudinary://<api_key>:<api_secret>@<cloud_name>`) para subir y eliminar imágenes desde el panel admin. |
+| `NEXT_PUBLIC_WHATSAPP_NUMBER` | Número de WhatsApp en formato internacional sin `+` ni espacios (ej. `573001234567`). |
+| `SESSION_SECRET` | Secreto aleatorio (mínimo 32 caracteres) para firmar la cookie de sesión del admin. |
+| `NEXT_PUBLIC_SITE_URL` | URL pública del sitio para metadatos Open Graph (ej. `https://yuanstore.com`). |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Desarrollo local
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm install
+npm run dev
+```
 
-## Learn More
+Abre [http://localhost:3000](http://localhost:3000) en tu navegador.
 
-To learn more about Next.js, take a look at the following resources:
+## Panel de administración
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+El acceso al panel está en `/admin/login` (las rutas `/admin/*` sin sesión responden `404`).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Para crear o actualizar la contraseña de un usuario administrador (la contraseña debe tener al menos 8 caracteres y se almacena con `scrypt`):
 
-## Deploy on Vercel
+**PowerShell (Windows):**
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```powershell
+$env:ADMIN_USER="yuanso"
+$env:ADMIN_PASSWORD="tu_password_segura"
+npm run crear-admin
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**Bash (macOS / Linux):**
+
+```bash
+ADMIN_USER=yuanso ADMIN_PASSWORD='tu_password_segura' npm run crear-admin
+```
+
+> El script `crear-admin` lee automáticamente `MONGODB_URI` desde `.env.local` (`node --env-file=.env.local scripts/crear-admin.mjs`).
+
+## Scripts disponibles
+
+- `npm run dev` — Inicia el servidor de desarrollo.
+- `npm run build` — Genera el build de producción.
+- `npm run start` — Ejecuta el build de producción.
+- `npm run lint` — Ejecuta ESLint.
+- `npm run crear-admin` — Crea o actualiza el usuario administrador en MongoDB.

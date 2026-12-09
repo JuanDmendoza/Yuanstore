@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Carrito, type ItemCarrito } from "@/src/domain/Carrito";
-import { monedaPorPais } from "@/src/domain/monedas";
+import { MONEDAS, monedaPorCodigo, monedaPorPais, precioEn, type Moneda } from "@/src/domain/monedas";
 import type { ProductoDTO } from "@/src/domain/producto";
 import { PedidoWhatsApp } from "@/src/domain/PedidoWhatsApp";
 import { normalizarTexto } from "@/src/domain/texto";
@@ -21,6 +21,18 @@ const FILTROS: { id: string; etiqueta: string; coincide: (p: ProductoDTO) => boo
   { id: "skin", etiqueta: "Skin", coincide: (p) => p.categoria === "Skin" },
 ];
 
+type Orden = "destacados" | "menor" | "mayor";
+
+const ORDENES: { id: Orden; etiqueta: string }[] = [
+  { id: "destacados", etiqueta: "Destacados" },
+  { id: "menor", etiqueta: "Menor precio" },
+  { id: "mayor", etiqueta: "Mayor precio" },
+];
+
+const esOrden = (valor: string): valor is Orden => ORDENES.some((o) => o.id === valor);
+
+/** Clave de localStorage con el código de la moneda que eligió el usuario en el navbar. */
+const CLAVE_MONEDA = "yuan-store:moneda";
 
 const REDES = [
   ...(NUMERO_WHATSAPP
@@ -50,15 +62,20 @@ interface TiendaClientProps {
   productos: ProductoDTO[];
   errorCatalogo?: boolean;
   pais?: string;
+  /** Monedas con las tasas configuradas en /admin (la primera es COP). */
+  monedas?: readonly Moneda[];
 }
 
-export default function TiendaClient({ productos, errorCatalogo = false, pais = "" }: TiendaClientProps) {
+export default function TiendaClient({ productos, errorCatalogo = false, pais = "", monedas = MONEDAS }: TiendaClientProps) {
   const [items, setItems] = useState<ItemCarrito[]>([]);
   const [hidratado, setHidratado] = useState(false);
   const [descartados, setDescartados] = useState<string[]>([]);
   const [busqueda, setBusqueda] = useState("");
   const [filtro, setFiltro] = useState("todos");
-  const [moneda, setMoneda] = useState(() => monedaPorPais(pais));
+  const [orden, setOrden] = useState<Orden>("destacados");
+  // Se guarda el código y no el objeto: así siempre se usa la tasa vigente de `monedas`.
+  const [codigoMoneda, setCodigoMoneda] = useState(() => monedaPorPais(pais, monedas).codigo);
+  const moneda = monedaPorCodigo(codigoMoneda, monedas) ?? monedaPorPais(pais, monedas);
   const [drawerAbierto, setDrawerAbierto] = useState(false);
 
   const carrito = useMemo(() => new Carrito(items), [items]);
@@ -80,6 +97,28 @@ export default function TiendaClient({ productos, errorCatalogo = false, pais = 
     if (hidratado) carrito.guardar(window.localStorage);
   }, [carrito, hidratado]);
 
+  // La moneda elegida a mano tiene prioridad sobre la del país (se lee tras hidratar).
+  useEffect(() => {
+    let guardada: string | null = null;
+    try {
+      guardada = window.localStorage.getItem(CLAVE_MONEDA);
+    } catch {
+      return; // localStorage bloqueado (modo privado estricto): se queda la del país
+    }
+    const elegida = monedaPorCodigo(guardada, monedas);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (elegida) setCodigoMoneda(elegida.codigo);
+  }, [monedas]);
+
+  const elegirMoneda = useCallback((m: Moneda) => {
+    setCodigoMoneda(m.codigo);
+    try {
+      window.localStorage.setItem(CLAVE_MONEDA, m.codigo);
+    } catch {
+      // Sin almacenamiento la elección vale solo para esta visita.
+    }
+  }, []);
+
   const agregar = useCallback((producto: ProductoDTO) => {
     setItems(new Carrito(items).agregar(producto).items);
   }, [items]);
@@ -87,6 +126,24 @@ export default function TiendaClient({ productos, errorCatalogo = false, pais = 
   const quitar = (id: string) => setItems(new Carrito(items).quitar(id).items);
   const vaciar = () => setItems([]);
   const cerrar = useCallback(() => setDrawerAbierto(false), []);
+
+  const selectorOrden = (
+    <label className="flex shrink-0 items-center gap-2 text-xs text-suave sm:text-sm">
+      <span className="sr-only sm:not-sr-only">Ordenar</span>
+      <select
+        value={orden}
+        onChange={(e) => esOrden(e.target.value) && setOrden(e.target.value)}
+        aria-label="Ordenar productos"
+        className="h-9 rounded-lg border border-borde bg-superficie px-2 text-sm font-semibold text-texto outline-none transition hover:border-acento focus:border-acento"
+      >
+        {ORDENES.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.etiqueta}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
 
   // Con productos en el carrito, el botón flotante envía el pedido en vez de una consulta.
   const pedidoFlotante = useMemo(() => {
@@ -97,8 +154,13 @@ export default function TiendaClient({ productos, errorCatalogo = false, pais = 
   const visibles = useMemo(() => {
     const { coincide } = FILTROS.find((f) => f.id === filtro) ?? FILTROS[0];
     const q = normalizarTexto(busqueda);
-    return productos.filter((p) => coincide(p) && normalizarTexto(p.nombre).includes(q));
-  }, [productos, filtro, busqueda]);
+    const filtrados = productos.filter((p) => coincide(p) && normalizarTexto(p.nombre).includes(q));
+    // "Destacados" respeta el orden del servidor (Best Sellers primero). Los precios se comparan
+    // en la moneda activa (puede haber precios fijos por moneda) usando el precio base (Perma).
+    if (orden === "destacados") return filtrados;
+    const signo = orden === "menor" ? 1 : -1;
+    return [...filtrados].sort((a, b) => signo * (precioEn(a, moneda) - precioEn(b, moneda)));
+  }, [productos, filtro, busqueda, orden, moneda]);
 
   return (
     <>
@@ -106,7 +168,8 @@ export default function TiendaClient({ productos, errorCatalogo = false, pais = 
         busqueda={busqueda}
         onBusqueda={setBusqueda}
         moneda={moneda}
-        onMoneda={setMoneda}
+        monedas={monedas}
+        onMoneda={elegirMoneda}
         carrito={carrito}
         onAbrirCarrito={() => setDrawerAbierto(true)}
       />
@@ -130,15 +193,21 @@ export default function TiendaClient({ productos, errorCatalogo = false, pais = 
               </button>
             ))}
           </div>
-          <p className="hidden shrink-0 items-center gap-2 text-sm text-suave sm:flex">
+          <div className="hidden shrink-0 items-center gap-4 sm:flex">
+            {selectorOrden}
+            <p className="flex items-center gap-2 text-sm text-suave">
+              <span className="size-2 rounded-full bg-acento shadow-[0_0_8px_#00e639]" />
+              {visibles.length} artículos disponibles
+            </p>
+          </div>
+        </div>
+        <div className="mt-3 flex items-center justify-between gap-3 sm:hidden">
+          <p className="flex items-center gap-2 text-xs text-suave">
             <span className="size-2 rounded-full bg-acento shadow-[0_0_8px_#00e639]" />
             {visibles.length} artículos disponibles
           </p>
+          {selectorOrden}
         </div>
-        <p className="mt-3 flex items-center gap-2 text-xs text-suave sm:hidden">
-          <span className="size-2 rounded-full bg-acento shadow-[0_0_8px_#00e639]" />
-          {visibles.length} artículos disponibles
-        </p>
 
         {errorCatalogo ? (
           <div role="alert" className="py-24 text-center">

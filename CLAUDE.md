@@ -46,6 +46,7 @@ Mantén separada la lógica de dominio de los componentes visuales:
 - `src/services/ProductoService.ts`: Clase repositorio para consultar y serializar el catálogo activo desde MongoDB.
 - `src/domain/Carrito.ts`: Clase pura para gestión de ítems, cantidades, persistencia en `localStorage` y cálculo de totales.
 - `src/domain/PedidoWhatsApp.ts`: Clase para formatear el mensaje del pedido (nombre, usuario de juego, lista de ítems y total) y generar la URL `wa.me`.
+- `src/models/Configuracion.ts` + `src/services/ConfiguracionService.ts`: tasas de cambio y comisiones editables desde `/admin` (colección `configuraciones`, `clave: "monedas"`). Las de `src/domain/monedas.ts` son solo los valores por defecto; `aplicarAjustes` las combina. La tienda las lee cacheadas con `monedasVigentes()` (`src/services/catalogo.ts`, tag `monedas`).
 - `src/domain/producto.ts`: Tipo `ProductoDTO`, contrato compartido entre `ProductoService.serializar`, las páginas y los componentes.
 - `src/components/`: Componentes React (`TiendaClient.tsx`, `Navbar.tsx`, `ProductoCard.tsx`, `CarritoDrawer.tsx`).
 

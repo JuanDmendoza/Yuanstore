@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { guardarProductoAction } from "@/app/admin/actions";
 import { CATEGORIAS } from "@/src/domain/categorias";
-import { MONEDAS_EXTRA, formatearMonto, precioEn, type ConPrecio } from "@/src/domain/monedas";
+import { formatearMonto, precioEn, type ConPrecio, type Moneda } from "@/src/domain/monedas";
 import type { ProductoDTO } from "@/src/domain/producto";
 
 const campo =
@@ -21,9 +21,11 @@ interface GrupoPreciosProps {
   /** Precios guardados de esta modalidad; solo se precargan los fijados a mano. */
   datos?: ConPrecio | null;
   ayuda?: string;
+  /** Monedas distintas a COP, con las tasas vigentes. */
+  monedasExtra: readonly Moneda[];
 }
 
-function GrupoPrecios({ titulo, nameBase, namePrefijo, obligatorio = false, base, onBase, datos, ayuda }: GrupoPreciosProps) {
+function GrupoPrecios({ titulo, nameBase, namePrefijo, obligatorio = false, base, onBase, datos, ayuda, monedasExtra }: GrupoPreciosProps) {
   return (
     <div className="grid gap-2">
       <p className="text-xs font-semibold text-texto">{titulo}</p>
@@ -41,7 +43,7 @@ function GrupoPrecios({ titulo, nameBase, namePrefijo, obligatorio = false, base
             className={campo}
           />
         </label>
-        {MONEDAS_EXTRA.map((m) => {
+        {monedasExtra.map((m) => {
           const auto = base !== "" ? precioEn({ precio: Number(base) }, m) : null;
           return (
             <label key={m.codigo} className="grid gap-1 text-xs text-suave">
@@ -70,11 +72,14 @@ function GrupoPrecios({ titulo, nameBase, namePrefijo, obligatorio = false, base
 /** Formulario de alta/edición. Si recibe `producto`, edita; si no, crea. */
 interface ProductoFormProps {
   producto?: ProductoDTO;
+  /** Monedas con las tasas vigentes (la primera es COP). */
+  monedas: readonly Moneda[];
   onListo: () => void;
   onCancelar: () => void;
 }
 
-export default function ProductoForm({ producto, onListo, onCancelar }: ProductoFormProps) {
+export default function ProductoForm({ producto, monedas, onListo, onCancelar }: ProductoFormProps) {
+  const monedasExtra = monedas.slice(1);
   const [estado, accion, pendiente] = useActionState(guardarProductoAction, null);
   const [vista, setVista] = useState<string | null>(null);
   const [precio, setPrecio] = useState(producto?.precio?.toString() ?? "");
@@ -155,6 +160,7 @@ export default function ProductoForm({ producto, onListo, onCancelar }: Producto
             base={precio}
             onBase={setPrecio}
             datos={producto}
+            monedasExtra={monedasExtra}
           />
           {esFruta && (
             <GrupoPrecios
@@ -165,6 +171,7 @@ export default function ProductoForm({ producto, onListo, onCancelar }: Producto
               onBase={setPrecioFisica}
               datos={producto?.fisica}
               ayuda="Opcional: si lo dejas vacío, la fruta se vende solo como Perma."
+              monedasExtra={monedasExtra}
             />
           )}
           <p className="-mt-1 text-[11px] text-suave">
