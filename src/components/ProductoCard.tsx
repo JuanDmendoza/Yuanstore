@@ -12,6 +12,7 @@ import {
   varianteDisponible,
   type TipoFruta,
 } from "@/src/domain/variantes";
+import { LucesCard } from "@/src/components/Navidad";
 
 interface ProductoCardProps {
   producto: ProductoDTO;
@@ -51,14 +52,15 @@ export default function ProductoCard({ producto, moneda, onAgregar }: ProductoCa
 
   return (
     <article
-      className={`group flex flex-col rounded-xl border bg-superficie p-2.5 transition hover:border-acento hover:shadow-[0_0_18px_rgba(0,230,57,0.18)] sm:p-3 ${
+      className={`group relative flex flex-col rounded-xl border bg-superficie p-2.5 transition hover:border-acento hover:shadow-[0_0_18px_rgba(242,193,78,0.25)] sm:p-3 ${
         agregado ? "border-acento shadow-[0_0_18px_rgba(0,230,57,0.25)]" : "border-borde"
       }`}
     >
+      <LucesCard />
       <div className="relative grid aspect-square place-items-center overflow-hidden rounded-lg bg-fondo">
         <span
           className={`absolute left-2 top-2 z-10 rounded px-1.5 py-0.5 text-[10px] font-bold tracking-wide ${
-            producto.bestSeller ? "bg-acento text-fondo" : "bg-superficie/90 text-suave"
+            producto.bestSeller ? "bg-rojo text-texto" : "bg-superficie/90 text-dorado"
           }`}
         >
           {badge}

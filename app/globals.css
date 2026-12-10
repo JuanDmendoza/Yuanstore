@@ -7,6 +7,8 @@
   --color-acento: #00e639;
   --color-texto: #f8fafc;
   --color-suave: #8a9990;
+  --color-rojo: #d7263d;
+  --color-dorado: #f2c14e;
   --font-sans: var(--font-inter);
   --font-display: var(--font-space-grotesk);
 }
@@ -42,6 +44,53 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .animar-rebote {
+    animation: none;
+  }
+}
+
+/* Navidad (decoración de temporada, ver src/components/Navidad.tsx) */
+.copo {
+  position: absolute;
+  top: -8px;
+  border-radius: 9999px;
+  background: #f8fafc;
+  animation: caer linear infinite;
+}
+@keyframes caer {
+  to { transform: translate(24px, 105vh); }
+}
+
+/* Dos juegos de bombillos intercalados que titilan por turnos */
+.luces::before,
+.luces::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-size: 72px 12px;
+  background-repeat: round no-repeat;
+  animation: titilar 1.8s ease-in-out infinite alternate;
+}
+.luces::before {
+  background-image:
+    radial-gradient(circle at 16.667% 5px, #d7263d 3px, rgb(215 38 61 / 0.3) 4px, transparent 6px),
+    radial-gradient(circle at 66.667% 5px, #00e639 3px, rgb(0 230 57 / 0.3) 4px, transparent 6px);
+}
+.luces::after {
+  background-image:
+    radial-gradient(circle at 41.667% 5px, #f2c14e 3px, rgb(242 193 78 / 0.3) 4px, transparent 6px),
+    radial-gradient(circle at 91.667% 5px, #f8fafc 3px, rgb(248 250 252 / 0.3) 4px, transparent 6px);
+  animation-delay: -1.8s;
+}
+@keyframes titilar {
+  from { opacity: 1; }
+  to { opacity: 0.35; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nieve {
+    display: none;
+  }
+  .luces::before,
+  .luces::after {
     animation: none;
   }
 }

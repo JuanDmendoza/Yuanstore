@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { formatearMonto, type Moneda } from "@/src/domain/monedas";
 import type { Carrito } from "@/src/domain/Carrito";
+import { GorroNavideno, Luces } from "@/src/components/Navidad";
 
 interface NavbarProps {
   busqueda: string;
@@ -64,8 +65,11 @@ export default function Navbar({ busqueda, onBusqueda, moneda, monedas, onMoneda
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-6">
         {/* Logo */}
         <Link href="/" className="flex shrink-0 items-center gap-2.5">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-yuan.jpeg" alt="Yuan Store" className="size-9 rounded-lg object-cover" />
+          <span className="relative">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo-yuan.jpeg" alt="Yuan Store" className="size-9 rounded-lg object-cover" />
+            <GorroNavideno />
+          </span>
           <span className="font-display text-lg font-bold tracking-tight">YUAN STORE</span>
         </Link>
 
@@ -142,6 +146,7 @@ export default function Navbar({ busqueda, onBusqueda, moneda, monedas, onMoneda
           </button>
         </div>
       </div>
+      <Luces />
     </header>
   );
 }
