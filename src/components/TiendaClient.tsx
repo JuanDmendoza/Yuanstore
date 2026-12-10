@@ -9,6 +9,7 @@ import { PedidoWhatsApp } from "@/src/domain/PedidoWhatsApp";
 import { normalizarTexto } from "@/src/domain/texto";
 import { NUMERO_WHATSAPP } from "@/src/lib/contacto";
 import Navbar from "@/src/components/Navbar";
+import { BannerNavideno, Nieve } from "@/src/components/Navidad";
 import ProductoCard from "@/src/components/ProductoCard";
 import CarritoDrawer from "@/src/components/CarritoDrawer";
 import WhatsAppFlotante, { ICONO_WHATSAPP, MENSAJE_WHATSAPP } from "@/src/components/WhatsAppFlotante";
@@ -174,7 +175,10 @@ export default function TiendaClient({ productos, errorCatalogo = false, pais = 
         onAbrirCarrito={() => setDrawerAbierto(true)}
       />
 
+      <Nieve />
+
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6">
+        <BannerNavideno />
         <div className="flex items-center justify-between gap-4">
           <div className="sin-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
             {FILTROS.map((f) => (

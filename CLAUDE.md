@@ -17,6 +17,8 @@ Inspirado en el logo oficial ubicado en `public/logo-yuan.jpeg` (fondo negro abi
 - **Texto Principal:** `#F8FAFC` (blanco cromado)
 - **Texto Secundario:** `#8A9990` (gris menta suave)
 
+**Temporada navideña (excepción temporal):** acentos rojo `#D7263D` y dorado `#F2C14E` en badges, brillo de las cards y la decoración de `src/components/Navidad.tsx`. Los botones y precios siguen en verde.
+
 *(Si existen capturas de referencia en `.tmp/stitch-desktop.png` y `.tmp/stitch-mobile.png`, úsalas como guía visual base respetando estas mejoras).*
 
 ## 3. Reglas de Diseño UI/UX (Mobile-First + Desktop)
