@@ -285,6 +285,10 @@ export default function TiendaClient({ productos, errorCatalogo = false, pais = 
         <Link href="/terminos" className="mb-2 inline-block font-semibold underline-offset-2 hover:text-acento hover:underline">
           Términos y política de reembolso
         </Link>
+        {" · "}
+        <Link href="/sorteo" className="mb-2 inline-block font-semibold underline-offset-2 hover:text-acento hover:underline">
+          Sorteo
+        </Link>
         <br />
         © {new Date().getFullYear()} Yuan Store. Todos los derechos reservados.
       </footer>

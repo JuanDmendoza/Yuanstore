@@ -3,6 +3,8 @@
  * Para quitarla, borra este archivo, sus usos y el bloque "Navidad" de `app/globals.css`.
  */
 
+import Link from "next/link";
+
 // Valores derivados del índice y no aleatorios: servidor y cliente deben pintar lo mismo.
 const COPOS = Array.from({ length: 28 }, (_, i) => ({
   left: `${(i * 37) % 100}%`,
@@ -50,7 +52,10 @@ export function BannerNavideno() {
       <span aria-hidden>🎄 </span>
       <span className="font-display font-bold text-dorado">¡Felices fiestas!</span> Regala frutas y gamepasses esta
       Navidad
-      <span aria-hidden> 🎁</span>
+      <span aria-hidden> 🎁</span>{" "}
+      <Link href="/sorteo" className="whitespace-nowrap font-bold text-dorado underline underline-offset-2 hover:brightness-110">
+        Ver participantes del sorteo →
+      </Link>
     </p>
   );
 }

@@ -1,12 +1,14 @@
 "use server";
 
 import { revalidatePath, updateTag } from "next/cache";
-import { TAG_CATALOGO, TAG_MONEDAS } from "@/src/services/catalogo";
+import { TAG_CATALOGO, TAG_MONEDAS, TAG_PARTICIPANTES } from "@/src/services/catalogo";
 import { MONEDAS_EXTRA } from "@/src/domain/monedas";
 import { ProductoError, ProductoService } from "@/src/services/ProductoService";
 import { ConfiguracionError, ConfiguracionService } from "@/src/services/ConfiguracionService";
 import { rechazarSinSesion } from "@/src/lib/adminAuth";
-import type { ResultadoAccion } from "@/src/lib/resultado";
+import { ParticipanteError, ParticipanteService } from "@/src/services/ParticipanteService";
+import { parsearLineas } from "@/src/domain/sorteo";
+import type { ResultadoAccion, ResultadoImportacion } from "@/src/lib/resultado";
 
 // Cada acción verifica la sesión del admin por su cuenta (además del proxy): las Server
 // Actions son endpoints POST públicos y no deben depender solo de la ruta.
@@ -107,4 +109,88 @@ export async function guardarTasasAction(
   updateTag(TAG_MONEDAS);
   revalidatePath("/admin");
   return { ok: true, error: null, marca: Date.now() };
+}
+
+// --- Sorteo ---------------------------------------------------------------
+
+function refrescarSorteo() {
+  updateTag(TAG_PARTICIPANTES);
+  revalidatePath("/admin/sorteo");
+}
+
+function errorSorteo(err: unknown): string {
+  if (err instanceof ParticipanteError) return err.message;
+  console.error(err);
+  return "Ocurrió un error inesperado. Intenta de nuevo.";
+}
+
+/** Crea o edita (si viene `id`) un participante. Pensada para `useActionState`. */
+export async function guardarParticipanteAction(
+  _estado: ResultadoAccion | null,
+  formData: FormData
+): Promise<ResultadoAccion> {
+  const sinSesion = await rechazarSinSesion();
+  if (sinSesion) return sinSesion;
+  try {
+    await new ParticipanteService().guardar(
+      String(formData.get("id") ?? ""),
+      formData.get("usuario"),
+      formData.get("entradas")
+    );
+  } catch (err) {
+    return { ok: false, error: errorSorteo(err) };
+  }
+  refrescarSorteo();
+  return { ok: true, error: null, marca: Date.now() };
+}
+
+/** Carga varios participantes pegados como texto (una línea por usuario). */
+export async function importarParticipantesAction(
+  _estado: ResultadoImportacion | null,
+  formData: FormData
+): Promise<ResultadoImportacion> {
+  const sinSesion = await rechazarSinSesion();
+  if (sinSesion) return sinSesion;
+  const { filas, invalidas } = parsearLineas(String(formData.get("lineas") ?? ""));
+  if (invalidas.length > 0) {
+    return {
+      ok: false,
+      error: `No entendí ${invalidas.length === 1 ? "la línea" : "las líneas"} ${invalidas.slice(0, 10).join(", ")}${
+        invalidas.length > 10 ? "…" : ""
+      }. Usa el formato "usuario entradas".`,
+    };
+  }
+  const modo = formData.get("modo") === "reemplazar" ? "reemplazar" : "sumar";
+  let resumen: { creados: number; actualizados: number };
+  try {
+    resumen = await new ParticipanteService().importar(filas, modo);
+  } catch (err) {
+    return { ok: false, error: errorSorteo(err) };
+  }
+  refrescarSorteo();
+  return { ok: true, error: null, marca: Date.now(), ...resumen };
+}
+
+export async function eliminarParticipanteAction(id: string): Promise<ResultadoAccion> {
+  const sinSesion = await rechazarSinSesion();
+  if (sinSesion) return sinSesion;
+  try {
+    await new ParticipanteService().eliminar(id);
+  } catch (err) {
+    return { ok: false, error: errorSorteo(err) };
+  }
+  refrescarSorteo();
+  return { ok: true, error: null };
+}
+
+export async function vaciarSorteoAction(): Promise<ResultadoAccion> {
+  const sinSesion = await rechazarSinSesion();
+  if (sinSesion) return sinSesion;
+  try {
+    await new ParticipanteService().vaciar();
+  } catch (err) {
+    return { ok: false, error: errorSorteo(err) };
+  }
+  refrescarSorteo();
+  return { ok: true, error: null };
 }
