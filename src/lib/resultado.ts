@@ -12,3 +12,6 @@ export interface ResultadoError {
 }
 
 export type ResultadoAccion = ResultadoOk | ResultadoError;
+
+/** Resultado de la importación masiva de participantes del sorteo. */
+export type ResultadoImportacion = (ResultadoOk & { creados: number; actualizados: number }) | ResultadoError;

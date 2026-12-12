@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useState, useTransition } from "react";
 import { cambiarDisponibleAction, eliminarProductoAction } from "@/app/admin/actions";
 import { logoutAction } from "@/app/admin/auth";
@@ -72,6 +73,12 @@ export default function AdminProductos({ productos, monedas }: AdminProductosPro
           <p className="text-sm text-suave">{productos.length} en el catálogo</p>
         </div>
         <div className="flex items-center gap-2">
+          <Link
+            href="/admin/sorteo"
+            className="rounded-lg border border-borde px-3 py-2 text-sm text-texto transition hover:border-acento"
+          >
+            Sorteo
+          </Link>
           {!editandoTasas && (
             <button
               type="button"
