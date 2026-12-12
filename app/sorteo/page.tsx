@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import ReglasSorteo from "@/src/components/ReglasSorteo";
 import SorteoClient from "@/src/components/SorteoClient";
@@ -12,6 +13,9 @@ export const metadata: Metadata = {
 };
 
 async function Participantes() {
+  // Se renderiza en cada petición (con los datos de "use cache"): en Cloudflare Workers la
+  // revalidación ISR de una página con Cache Components se cuelga y la dejaría vieja para siempre.
+  await connection();
   let participantes: ParticipanteDTO[];
   try {
     participantes = await participantesSorteo();

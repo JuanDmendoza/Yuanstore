@@ -77,7 +77,7 @@ export function monedaPorCodigo(codigo: unknown, monedas: readonly Moneda[] = MO
 const MONEDA_POR_PAIS: Record<string, CodigoMoneda> = { CO: "COP", MX: "MXN", PE: "PEN" };
 
 /**
- * Moneda inicial según el país (código ISO de 2 letras, ej. el de `x-vercel-ip-country`).
+ * Moneda inicial según el país (código ISO de 2 letras, ej. el de `cf-ipcountry`).
  * Colombia, México y Perú usan la suya; cualquier otro país paga en USD.
  * Sin dato de país (desarrollo local, sin cabecera) se usa la moneda por defecto.
  */
