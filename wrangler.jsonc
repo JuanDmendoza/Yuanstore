@@ -1,20 +1,24 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "yuan-store",
+  "name": "yuanstore",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },
-  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "yuan-store" }],
+  // Solo valores públicos. MONGODB_URI y CLOUDINARY_URL van como Secret en el dashboard, nunca aquí.
+  "vars": {
+    "NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME": "mlafztji",
+    "NEXT_PUBLIC_WHATSAPP_NUMBER": "573011733155"
+  },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "yuanstore" }],
   // Caché de Next compartida entre todas las instancias: datos en R2, tags en D1.
   "r2_buckets": [{ "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "yuan-store-cache" }],
   "d1_databases": [
     {
       "binding": "NEXT_TAG_CACHE_D1",
       "database_name": "yuan-store-tags",
-      // Reemplazar por el id que devuelve `npx wrangler d1 create yuan-store-tags`.
-      "database_id": "00000000-0000-0000-0000-000000000000"
+      "database_id": "f0d5713d-4b9d-4fde-aa20-55b146551652"
     }
   ],
   // Cola de revalidación por tiempo (cacheLife).
