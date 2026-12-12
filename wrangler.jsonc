@@ -6,6 +6,11 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },
+  // Solo valores públicos. MONGODB_URI y CLOUDINARY_URL van como Secret en el dashboard, nunca aquí.
+  "vars": {
+    "NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME": "mlafztji",
+    "NEXT_PUBLIC_WHATSAPP_NUMBER": "573011733155"
+  },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "yuanstore" }],
   // Caché de Next compartida entre todas las instancias: datos en R2, tags en D1.
   "r2_buckets": [{ "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "yuan-store-cache" }],
