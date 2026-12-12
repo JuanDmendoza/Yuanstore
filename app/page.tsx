@@ -6,9 +6,10 @@ import { MONEDAS, type Moneda } from "@/src/domain/monedas";
 import { catalogoDisponible, monedasVigentes } from "@/src/services/catalogo";
 
 async function Catalogo() {
-  // Vercel envía el país (ISO-2) del visitante; sirve para preseleccionar la moneda.
-  // Se lee primero y fuera del caché: es lo único propio de cada petición.
-  const pais = (await headers()).get("x-vercel-ip-country") ?? "";
+  // Cloudflare envía el país (ISO-2) del visitante; sirve para preseleccionar la moneda.
+  // Se lee primero y fuera del caché: es lo único propio de cada petición. Además hace la página
+  // dinámica: en Workers la revalidación ISR con Cache Components se cuelga.
+  const pais = (await headers()).get("cf-ipcountry") ?? "";
   let productos: ProductoDTO[] = [];
   let errorCatalogo = false;
   const [catalogo, tasas] = await Promise.allSettled([catalogoDisponible(), monedasVigentes()]);
