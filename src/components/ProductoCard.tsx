@@ -30,9 +30,10 @@ export default function ProductoCard({ producto, moneda, onAgregar }: ProductoCa
   const tieneVariantes = esFruta(producto) && Boolean(producto.fisica);
   // Si la modalidad elegida está bloqueada, se muestra la primera que sí esté disponible.
   const elegido = tieneVariantes ? tipo : TIPO_FRUTA_DEFECTO;
-  const tipoActivo = varianteDisponible(producto, elegido)
+  const tipoActivo: TipoFruta = varianteDisponible(producto, elegido)
     ? elegido
     : (TIPOS_FRUTA.find((t) => tieneVariantes && varianteDisponible(producto, t.id))?.id ?? elegido);
+  const etiquetaActiva = TIPOS_FRUTA.find((t) => t.id === tipoActivo)?.etiqueta ?? tipoActivo;
   const agotado = !varianteDisponible(producto, tipoActivo);
   // Las modalidades bloqueadas no se muestran; si queda una sola, se ve sola para que el cliente sepa cuál es.
   const tiposVisibles = TIPOS_FRUTA.filter((t) => varianteDisponible(producto, t.id));
@@ -130,7 +131,7 @@ export default function ProductoCard({ producto, moneda, onAgregar }: ProductoCa
           type="button"
           disabled={agotado}
           onClick={agregar}
-          aria-label={`Agregar ${producto.nombre}${tieneVariantes ? ` (${tipoActivo})` : ""} al carrito`}
+          aria-label={`Agregar ${producto.nombre}${tieneVariantes ? ` (${etiquetaActiva})` : ""} al carrito`}
           className={`grid size-8 shrink-0 place-items-center rounded-md text-lg font-bold leading-none transition hover:bg-acento hover:text-fondo disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-borde disabled:hover:text-texto ${
             agregado ? "bg-acento text-fondo shadow-[0_0_14px_rgba(0,230,57,0.6)]" : "bg-borde text-texto"
           }`}
