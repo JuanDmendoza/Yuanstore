@@ -1,4 +1,4 @@
-import mongoose, { type Model } from "mongoose";
+import mongoose, { type Connection, type Model } from "mongoose";
 import { CATEGORIAS, type Categoria } from "@/src/domain/categorias";
 
 export { CATEGORIAS };
@@ -43,13 +43,11 @@ const ProductoSchema = new mongoose.Schema<ProductoDoc>(
   { timestamps: true }
 );
 
-// Con hot reload, `mongoose.models` conserva un modelo con el esquema antiguo y descarta
-// en silencio los campos nuevos (strict). Si falta un campo, se recompila el modelo.
-if (mongoose.models.Producto && !mongoose.models.Producto.schema.path("fisicaDisponible")) {
-  mongoose.deleteModel("Producto");
+export default function modeloProducto(db: Connection): Model<ProductoDoc> {
+  // Con hot reload, la conexión conserva un modelo con el esquema antiguo y descarta
+  // en silencio los campos nuevos (strict). Si falta un campo, se recompila el modelo.
+  if (db.models.Producto && !db.models.Producto.schema.path("fisicaDisponible")) {
+    db.deleteModel("Producto");
+  }
+  return (db.models.Producto as Model<ProductoDoc> | undefined) ?? db.model<ProductoDoc>("Producto", ProductoSchema);
 }
-
-const Producto: Model<ProductoDoc> =
-  (mongoose.models.Producto as Model<ProductoDoc> | undefined) ?? mongoose.model<ProductoDoc>("Producto", ProductoSchema);
-
-export default Producto;

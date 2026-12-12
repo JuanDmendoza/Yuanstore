@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import { connectDB } from "@/src/lib/mongodb";
-import Producto, { type ProductoDoc } from "@/src/models/Producto";
+import modeloProducto, { type ProductoDoc } from "@/src/models/Producto";
 import { esCategoria, type Categoria } from "@/src/domain/categorias";
 import { MONEDAS, MONEDA_DEFECTO, precioEn, type Moneda, type PreciosPorMoneda } from "@/src/domain/monedas";
 import { errorDeImagen } from "@/src/domain/imagen";
@@ -67,7 +67,7 @@ export class ProductoService {
 
   /** Catálogo activo, serializado a objetos planos (seguros para Client Components). */
   async listarDisponibles(): Promise<ProductoDTO[]> {
-    await connectDB();
+    const Producto = modeloProducto(await connectDB());
     const docs = await Producto.find({ disponible: true })
       .sort({ bestSeller: -1, precio: -1, nombre: 1 }) // Best Sellers primero; luego precio Perma de mayor a menor
       .lean();
@@ -76,7 +76,7 @@ export class ProductoService {
 
   /** Todos los productos (incluye no disponibles) para el panel de administración. */
   async listarTodos(): Promise<ProductoDTO[]> {
-    await connectDB();
+    const Producto = modeloProducto(await connectDB());
     const docs = await Producto.find().sort({ createdAt: -1 }).lean();
     return docs.map((d) => this.serializar(d as DocLeido));
   }
@@ -85,7 +85,7 @@ export class ProductoService {
   async crear(datos: DatosProductoCrudos, archivo: unknown): Promise<ProductoDTO> {
     const campos = this.validar(datos);
     const imagen = await this.subirImagen(archivo);
-    await connectDB();
+    const Producto = modeloProducto(await connectDB());
     try {
       const doc = await Producto.create({
         ...campos,
@@ -103,7 +103,7 @@ export class ProductoService {
   async actualizar(id: string, datos: DatosProductoCrudos, archivo: unknown): Promise<ProductoDTO> {
     this.validarId(id);
     const campos = this.validar(datos);
-    await connectDB();
+    const Producto = modeloProducto(await connectDB());
     const actual = await Producto.findById(id);
     if (!actual) throw new ProductoError("El producto no existe");
 
@@ -126,13 +126,13 @@ export class ProductoService {
 
   async cambiarDisponible(id: string, disponible: unknown): Promise<void> {
     this.validarId(id);
-    await connectDB();
+    const Producto = modeloProducto(await connectDB());
     await Producto.findByIdAndUpdate(id, { disponible: Boolean(disponible) });
   }
 
   async eliminar(id: string): Promise<void> {
     this.validarId(id);
-    await connectDB();
+    const Producto = modeloProducto(await connectDB());
     const doc = await Producto.findByIdAndDelete(id);
     if (doc) await this.cloudinary.eliminar(doc.cloudinaryPublicId);
   }

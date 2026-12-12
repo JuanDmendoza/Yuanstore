@@ -42,7 +42,7 @@ Inspirado en el logo oficial ubicado en `public/logo-yuan.jpeg` (fondo negro abi
 
 ## 4. Arquitectura de Carpetas y Clases
 Mantén separada la lógica de dominio de los componentes visuales:
-- `src/lib/mongodb.ts`: Conexión singleton cacheada a MongoDB Atlas.
+- `src/lib/mongodb.ts`: Conexión cacheada a MongoDB Atlas (en Cloudflare Workers, una por petición; en Node, global). Los modelos se obtienen de esa conexión: `modeloProducto(await connectDB())`.
 - `src/models/Producto.ts`: Esquema Mongoose (`nombre`, `categoria`, `precio`, `cloudinaryPublicId`, `imagenUrl`, `disponible`, `bestSeller`).
 - `src/services/CloudinaryService.ts`: Clase para construir URLs optimizadas (`f_auto,q_auto,w_500`).
 - `src/services/ProductoService.ts`: Clase repositorio para consultar y serializar el catálogo activo desde MongoDB.
@@ -56,4 +56,5 @@ Mantén separada la lógica de dominio de los componentes visuales:
 - Todo `src/` y `app/` está en TypeScript (`strict`). El dominio no lee `process.env` ni `localStorage`: la UI los inyecta.
 - `src/lib/password.mjs` se queda en JS porque `scripts/crear-admin.mjs` lo ejecuta con Node; sus tipos están en `password.d.mts`.
 - `app/` está en la raíz (no en `src/`); el alias `@/*` apunta a la raíz, así que se importa como `@/src/...`.
+- Despliegue en **Cloudflare Workers** con `@opennextjs/cloudflare` (`wrangler.jsonc`, `open-next.config.ts`). La caché de Next vive en R2 (datos) y D1 (tags); en Workers no se reutilizan sockets entre peticiones.
 - Next.js 16 con `cacheComponents: true`: lee `node_modules/next/dist/docs/` antes de escribir código de páginas/datos (ver `AGENTS.md`).

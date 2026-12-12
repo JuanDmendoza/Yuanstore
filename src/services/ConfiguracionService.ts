@@ -1,5 +1,5 @@
 import { connectDB } from "@/src/lib/mongodb";
-import Configuracion from "@/src/models/Configuracion";
+import modeloConfiguracion from "@/src/models/Configuracion";
 import {
   MONEDAS_EXTRA,
   aplicarAjustes,
@@ -31,7 +31,7 @@ function numero(crudo: unknown): number | null {
 export class ConfiguracionService {
   /** Monedas con las tasas guardadas aplicadas; sin documento, los valores por defecto del código. */
   async obtenerMonedas(): Promise<Moneda[]> {
-    await connectDB();
+    const Configuracion = modeloConfiguracion(await connectDB());
     const doc = await Configuracion.findOne({ clave: CLAVE_MONEDAS }).lean();
     if (!doc) return aplicarAjustes(null);
     const tasas = aObjeto(doc.tasas as Mapa);
@@ -61,7 +61,7 @@ export class ConfiguracionService {
       }
       comisiones[codigo] = Math.round(pct * 100) / 10000;
     }
-    await connectDB();
+    const Configuracion = modeloConfiguracion(await connectDB());
     await Configuracion.updateOne(
       { clave: CLAVE_MONEDAS },
       { $set: { tasas, comisiones } },
