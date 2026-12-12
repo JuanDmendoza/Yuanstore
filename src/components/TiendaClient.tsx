@@ -5,7 +5,6 @@ import Link from "next/link";
 import { Carrito, type ItemCarrito } from "@/src/domain/Carrito";
 import { MONEDAS, monedaPorCodigo, monedaPorPais, precioEn, type Moneda } from "@/src/domain/monedas";
 import type { ProductoDTO } from "@/src/domain/producto";
-import { PedidoWhatsApp } from "@/src/domain/PedidoWhatsApp";
 import { normalizarTexto } from "@/src/domain/texto";
 import { NUMERO_WHATSAPP } from "@/src/lib/contacto";
 import Navbar from "@/src/components/Navbar";
@@ -146,12 +145,6 @@ export default function TiendaClient({ productos, errorCatalogo = false, pais = 
     </label>
   );
 
-  // Con productos en el carrito, el botón flotante envía el pedido en vez de una consulta.
-  const pedidoFlotante = useMemo(() => {
-    const pedido = new PedidoWhatsApp({ carrito, moneda, telefono: NUMERO_WHATSAPP, nombreObligatorio: false });
-    return pedido.valido ? pedido.url() : undefined;
-  }, [carrito, moneda]);
-
   const visibles = useMemo(() => {
     const { coincide } = FILTROS.find((f) => f.id === filtro) ?? FILTROS[0];
     const q = normalizarTexto(busqueda);
@@ -263,9 +256,10 @@ export default function TiendaClient({ productos, errorCatalogo = false, pais = 
         © {new Date().getFullYear()} Yuan Store. Todos los derechos reservados.
       </footer>
 
+      {/* Con productos en el carrito abre el drawer, para que el pedido pase por el formulario. */}
       <WhatsAppFlotante
-        href={pedidoFlotante}
-        titulo={pedidoFlotante ? `Pedir por WhatsApp (${carrito.cantidadTotal} productos)` : undefined}
+        onClick={carrito.vacio ? undefined : () => setDrawerAbierto(true)}
+        titulo={carrito.vacio ? undefined : `Ver carrito y pedir (${carrito.cantidadTotal} productos)`}
       />
 
       <CarritoDrawer

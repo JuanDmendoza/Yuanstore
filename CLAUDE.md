@@ -38,7 +38,7 @@ Inspirado en el logo oficial ubicado en `public/logo-yuan.jpeg` (fondo negro abi
     3. Fila inferior con precio formateado en **una sola línea** (`whitespace-nowrap`, ej: `$ 10.200 COP`) a la izquierda y botón cuadrado **`+`** a la derecha.
 - **Drawer Lateral del Carrito:**
   - Lista de productos agregados con miniatura, nombre, controles `- 1 +` y subtotal.
-  - Formulario de cierre: **Tu Nombre \*** (obligatorio), **Usuario de Roblox (Opcional)**, Total en COP y botón verde neón **`#00E639`** **"Pedir por WhatsApp"**.
+  - Formulario de cierre: **Tu Nombre \*** (obligatorio), **Usuario de Roblox \*** (obligatorio), Total en COP y botón verde neón **`#00E639`** **"Pedir por WhatsApp"**.
 
 ## 4. Arquitectura de Carpetas y Clases
 Mantén separada la lógica de dominio de los componentes visuales:

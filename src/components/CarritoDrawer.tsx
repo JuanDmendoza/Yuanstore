@@ -56,11 +56,12 @@ export default function CarritoDrawer({
   }, [abierto, onCerrar]);
 
   const nombreInvalido = intentado && nombre.trim() === "";
+  const usuarioInvalido = intentado && usuarioRoblox.trim() === "";
 
   function pedir(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setIntentado(true);
-    if (nombre.trim() === "" || carrito.vacio) return;
+    if (nombre.trim() === "" || usuarioRoblox.trim() === "" || carrito.vacio) return;
     try {
       const url = new PedidoWhatsApp({ carrito, nombre, usuarioRoblox, moneda, telefono: NUMERO_WHATSAPP }).url();
       window.open(url, "_blank", "noopener,noreferrer");
@@ -82,7 +83,8 @@ export default function CarritoDrawer({
       <aside
         role="dialog"
         aria-label="Carrito"
-        aria-hidden={!abierto}
+        // Cerrado solo está fuera de pantalla: `inert` evita que reciba foco o lo lea un lector.
+        inert={!abierto}
         className={`fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-borde bg-superficie transition-transform duration-300 ${
           abierto ? "translate-x-0" : "translate-x-full"
         }`}
@@ -215,13 +217,17 @@ export default function CarritoDrawer({
             {nombreInvalido && <span className="mt-1 block text-xs text-red-400">Escribe tu nombre.</span>}
           </label>
           <label className="block">
-            <span className="mb-1 block text-xs font-semibold text-suave">Usuario de Roblox (Opcional)</span>
+            <span className="mb-1 block text-xs font-semibold text-suave">Usuario de Roblox *</span>
             <input
               value={usuarioRoblox}
               onChange={(e) => setUsuarioRoblox(e.target.value)}
               placeholder="Ej. @MateoBlox99"
-              className="h-11 w-full rounded-lg border border-borde bg-fondo px-3 text-sm outline-none placeholder:text-suave focus:border-acento"
+              aria-invalid={usuarioInvalido}
+              className={`h-11 w-full rounded-lg border bg-fondo px-3 text-sm outline-none placeholder:text-suave focus:border-acento ${
+                usuarioInvalido ? "border-red-500" : "border-borde"
+              }`}
             />
+            {usuarioInvalido && <span className="mt-1 block text-xs text-red-400">Escribe tu usuario de Roblox.</span>}
           </label>
 
           <div className="flex items-center justify-between rounded-lg bg-fondo px-4 py-3">

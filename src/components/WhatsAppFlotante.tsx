@@ -8,32 +8,47 @@ export const MENSAJE_WHATSAPP = "Hola Yuan Store, tengo una duda sobre un produc
 const MENSAJE = MENSAJE_WHATSAPP;
 
 /**
- * Botón circular flotante. Sin `href` abre una consulta genérica; TiendaClient le pasa
- * el enlace del pedido cuando el carrito tiene productos. Va debajo del drawer
- * (z-30 < z-40) para que no tape el carrito al abrirlo.
+ * Botón circular flotante. Sin `onClick` abre una consulta genérica en WhatsApp; TiendaClient
+ * le pasa `onClick` (abrir el carrito) cuando hay productos, para que el pedido lleve nombre y
+ * usuario de Roblox. Va debajo del drawer (z-30 < z-40) para que no tape el carrito al abrirlo.
  */
 interface WhatsAppFlotanteProps {
   telefono?: string;
-  href?: string;
+  onClick?: () => void;
   titulo?: string;
 }
 
-export default function WhatsAppFlotante({ telefono = NUMERO_WHATSAPP, href, titulo }: WhatsAppFlotanteProps) {
+const CLASES =
+  "fixed bottom-4 right-4 z-30 grid size-12 place-items-center rounded-full bg-acento text-fondo shadow-[0_0_20px_rgba(0,230,57,0.45)] transition hover:scale-105 hover:brightness-110 sm:bottom-6 sm:right-6 sm:size-14";
+
+export default function WhatsAppFlotante({ telefono = NUMERO_WHATSAPP, onClick, titulo }: WhatsAppFlotanteProps) {
   const numero = String(telefono ?? "").replace(/\D/g, "");
   if (!numero) return null;
 
+  const icono = (
+    <svg viewBox="0 0 24 24" className="size-6 fill-current sm:size-7" aria-hidden>
+      <path d={ICONO_WHATSAPP} />
+    </svg>
+  );
+
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} aria-label={titulo ?? "Ver carrito"} title={titulo} className={CLASES}>
+        {icono}
+      </button>
+    );
+  }
+
   return (
     <a
-      href={href ?? `https://wa.me/${numero}?text=${encodeURIComponent(MENSAJE)}`}
+      href={`https://wa.me/${numero}?text=${encodeURIComponent(MENSAJE)}`}
       target="_blank"
       rel="noopener noreferrer"
       aria-label={titulo ?? "Escríbenos por WhatsApp"}
       title={titulo ?? "¿Dudas? Escríbenos"}
-      className="fixed bottom-4 right-4 z-30 grid size-12 place-items-center rounded-full bg-acento text-fondo shadow-[0_0_20px_rgba(0,230,57,0.45)] transition hover:scale-105 hover:brightness-110 sm:bottom-6 sm:right-6 sm:size-14"
+      className={CLASES}
     >
-      <svg viewBox="0 0 24 24" className="size-6 fill-current sm:size-7" aria-hidden>
-        <path d={ICONO_WHATSAPP} />
-      </svg>
+      {icono}
     </a>
   );
 }
