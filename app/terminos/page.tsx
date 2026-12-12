@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { NUMERO_WHATSAPP } from "@/src/lib/contacto";
 
 export const metadata: Metadata = {
   title: "Términos y política de reembolso | Yuan Store",
@@ -9,8 +10,6 @@ export const metadata: Metadata = {
 // Plazo (en horas, desde la entrega) para reportar un problema con el pedido. Ajústalo a tu política real.
 const PLAZO_RECLAMO_HORAS = 48;
 const ACTUALIZADO = "22 de noviembre de 2026";
-
-const numero = String(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "").replace(/\D/g, "");
 
 function Seccion({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
@@ -112,12 +111,12 @@ export default function Terminos() {
       <Seccion titulo="8. Contacto">
         <p>
           Para dudas, reclamos o reembolsos escríbenos
-          {numero ? (
+          {NUMERO_WHATSAPP ? (
             <>
               {" "}
               por{" "}
               <a
-                href={`https://wa.me/${numero}`}
+                href={`https://wa.me/${NUMERO_WHATSAPP}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-semibold text-acento hover:underline"

@@ -1,15 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Carrito, type ItemCarrito } from "@/src/domain/Carrito";
 import { MONEDAS, monedaPorCodigo, monedaPorPais, precioEn, type Moneda } from "@/src/domain/monedas";
 import type { ProductoDTO } from "@/src/domain/producto";
 import { normalizarTexto } from "@/src/domain/texto";
+import { paginar } from "@/src/domain/paginacion";
 import { NUMERO_WHATSAPP } from "@/src/lib/contacto";
 import Navbar from "@/src/components/Navbar";
 import { BannerNavideno, Nieve } from "@/src/components/Navidad";
 import ProductoCard from "@/src/components/ProductoCard";
+import Paginacion from "@/src/components/Paginacion";
 import CarritoDrawer from "@/src/components/CarritoDrawer";
 import WhatsAppFlotante, { ICONO_WHATSAPP, MENSAJE_WHATSAPP } from "@/src/components/WhatsAppFlotante";
 
@@ -73,6 +75,8 @@ export default function TiendaClient({ productos, errorCatalogo = false, pais = 
   const [busqueda, setBusqueda] = useState("");
   const [filtro, setFiltro] = useState("todos");
   const [orden, setOrden] = useState<Orden>("destacados");
+  const [pagina, setPagina] = useState(1);
+  const inicioCatalogo = useRef<HTMLDivElement>(null);
   // Se guarda el código y no el objeto: así siempre se usa la tasa vigente de `monedas`.
   const [codigoMoneda, setCodigoMoneda] = useState(() => monedaPorPais(pais, monedas).codigo);
   const moneda = monedaPorCodigo(codigoMoneda, monedas) ?? monedaPorPais(pais, monedas);
@@ -127,12 +131,30 @@ export default function TiendaClient({ productos, errorCatalogo = false, pais = 
   const vaciar = () => setItems([]);
   const cerrar = useCallback(() => setDrawerAbierto(false), []);
 
+  // Cambiar el filtro, la búsqueda o el orden cambia la lista: se vuelve a la primera página.
+  const buscar = useCallback((texto: string) => {
+    setBusqueda(texto);
+    setPagina(1);
+  }, []);
+  const filtrar = (id: string) => {
+    setFiltro(id);
+    setPagina(1);
+  };
+  const ordenar = (valor: Orden) => {
+    setOrden(valor);
+    setPagina(1);
+  };
+  const irAPagina = (n: number) => {
+    setPagina(n);
+    inicioCatalogo.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   const selectorOrden = (
     <label className="flex shrink-0 items-center gap-2 text-xs text-suave sm:text-sm">
       <span className="sr-only sm:not-sr-only">Ordenar</span>
       <select
         value={orden}
-        onChange={(e) => esOrden(e.target.value) && setOrden(e.target.value)}
+        onChange={(e) => esOrden(e.target.value) && ordenar(e.target.value)}
         aria-label="Ordenar productos"
         className="h-9 rounded-lg border border-borde bg-superficie px-2 text-sm font-semibold text-texto outline-none transition hover:border-acento focus:border-acento"
       >
@@ -156,11 +178,13 @@ export default function TiendaClient({ productos, errorCatalogo = false, pais = 
     return [...filtrados].sort((a, b) => signo * (precioEn(a, moneda) - precioEn(b, moneda)));
   }, [productos, filtro, busqueda, orden, moneda]);
 
+  const paginaActual = paginar(visibles, pagina);
+
   return (
     <>
       <Navbar
         busqueda={busqueda}
-        onBusqueda={setBusqueda}
+        onBusqueda={buscar}
         moneda={moneda}
         monedas={monedas}
         onMoneda={elegirMoneda}
@@ -172,13 +196,14 @@ export default function TiendaClient({ productos, errorCatalogo = false, pais = 
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6">
         <BannerNavideno />
-        <div className="flex items-center justify-between gap-4">
+        {/* scroll-mt deja espacio al navbar sticky (dos filas bajo md) al cambiar de página. */}
+        <div ref={inicioCatalogo} className="flex scroll-mt-36 items-center justify-between gap-4 md:scroll-mt-24">
           <div className="sin-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
             {FILTROS.map((f) => (
               <button
                 key={f.id}
                 type="button"
-                onClick={() => setFiltro(f.id)}
+                onClick={() => filtrar(f.id)}
                 aria-pressed={filtro === f.id}
                 className={`shrink-0 whitespace-nowrap rounded-lg border px-4 py-2 text-sm font-semibold transition ${
                   filtro === f.id
@@ -223,11 +248,19 @@ export default function TiendaClient({ productos, errorCatalogo = false, pais = 
         ) : visibles.length === 0 ? (
           <p className="py-24 text-center text-sm text-suave">No encontramos productos con ese criterio.</p>
         ) : (
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {visibles.map((p) => (
-              <ProductoCard key={p.id} producto={p} moneda={moneda} onAgregar={agregar} />
-            ))}
-          </div>
+          <>
+            <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+              {paginaActual.items.map((p) => (
+                <ProductoCard key={p.id} producto={p} moneda={moneda} onAgregar={agregar} />
+              ))}
+            </div>
+            <Paginacion actual={paginaActual.actual} totalPaginas={paginaActual.totalPaginas} onCambiar={irAPagina} />
+            {paginaActual.totalPaginas > 1 && (
+              <p className="mt-3 text-center text-xs text-suave">
+                Mostrando {paginaActual.desde}–{paginaActual.hasta} de {visibles.length}
+              </p>
+            )}
+          </>
         )}
       </main>
 
