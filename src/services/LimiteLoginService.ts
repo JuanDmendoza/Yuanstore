@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { connectDB } from "@/src/lib/mongodb";
-import IntentoLogin from "@/src/models/IntentoLogin";
+import modeloIntentoLogin from "@/src/models/IntentoLogin";
 
 /**
  * Límite de intentos fallidos de login por IP, compartido entre todas las instancias
@@ -18,7 +18,7 @@ export class LimiteLoginService {
 
   /** `true` si la IP agotó sus intentos en la ventana actual. */
   async bloqueada(ip: string): Promise<boolean> {
-    await connectDB();
+    const IntentoLogin = modeloIntentoLogin(await connectDB());
     const registro = await IntentoLogin.exists({
       clave: LimiteLoginService.clave(ip),
       fallos: { $gte: LimiteLoginService.MAX_INTENTOS },
@@ -32,7 +32,7 @@ export class LimiteLoginService {
    * (aunque el TTL aún no lo haya borrado), arranca una ventana nueva con 1 fallo.
    */
   async registrarFallo(ip: string): Promise<void> {
-    await connectDB();
+    const IntentoLogin = modeloIntentoLogin(await connectDB());
     const ahora = new Date();
     const vence = new Date(ahora.getTime() + LimiteLoginService.VENTANA_MS);
     const vigente = { $gt: ["$expiraEn", ahora] };
@@ -52,7 +52,7 @@ export class LimiteLoginService {
 
   /** Borra el contador tras un login correcto. */
   async limpiar(ip: string): Promise<void> {
-    await connectDB();
+    const IntentoLogin = modeloIntentoLogin(await connectDB());
     await IntentoLogin.deleteOne({ clave: LimiteLoginService.clave(ip) });
   }
 }

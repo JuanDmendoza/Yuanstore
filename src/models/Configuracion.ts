@@ -1,4 +1,4 @@
-import mongoose, { type Model } from "mongoose";
+import mongoose, { type Connection, type Model } from "mongoose";
 
 /**
  * Colección simple de configuración editable desde /admin: un documento por `clave`.
@@ -21,8 +21,6 @@ const ConfiguracionSchema = new mongoose.Schema<ConfiguracionDoc>(
   { timestamps: true, collection: "configuraciones" }
 );
 
-const Configuracion: Model<ConfiguracionDoc> =
-  (mongoose.models.Configuracion as Model<ConfiguracionDoc> | undefined) ??
-  mongoose.model<ConfiguracionDoc>("Configuracion", ConfiguracionSchema);
-
-export default Configuracion;
+export default function modeloConfiguracion(db: Connection): Model<ConfiguracionDoc> {
+  return (db.models.Configuracion as Model<ConfiguracionDoc> | undefined) ?? db.model<ConfiguracionDoc>("Configuracion", ConfiguracionSchema);
+}

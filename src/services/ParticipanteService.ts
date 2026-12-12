@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import { connectDB } from "@/src/lib/mongodb";
-import Participante, { type ParticipanteDoc } from "@/src/models/Participante";
+import modeloParticipante, { type ParticipanteDoc } from "@/src/models/Participante";
 import { MAX_ENTRADAS, type LineaImportada, type ParticipanteDTO } from "@/src/domain/sorteo";
 import { normalizarTexto } from "@/src/domain/texto";
 
@@ -15,7 +15,7 @@ type DocLeido = ParticipanteDoc & { _id: unknown };
 export class ParticipanteService {
   /** Todos, de más a menos entradas (empate: alfabético). */
   async listar(): Promise<ParticipanteDTO[]> {
-    await connectDB();
+    const Participante = modeloParticipante(await connectDB());
     const docs = await Participante.find().sort({ entradas: -1, usuarioClave: 1 }).lean();
     return docs.map((d) => this.serializar(d as DocLeido));
   }
@@ -23,7 +23,7 @@ export class ParticipanteService {
   /** Crea (sin `id`) o edita un participante. */
   async guardar(id: string, usuario: unknown, entradas: unknown): Promise<void> {
     const campos = this.validar(usuario, entradas);
-    await connectDB();
+    const Participante = modeloParticipante(await connectDB());
     const duplicado = await Participante.findOne({ usuarioClave: campos.usuarioClave }).lean();
     if (duplicado && String(duplicado._id) !== id) {
       throw new ParticipanteError(`"${duplicado.usuario}" ya está en el sorteo: edítalo en la lista`);
@@ -49,7 +49,7 @@ export class ParticipanteService {
       else porClave.set(campos.usuarioClave, campos);
     }
 
-    await connectDB();
+    const Participante = modeloParticipante(await connectDB());
     const existentes = await Participante.find({ usuarioClave: { $in: [...porClave.keys()] } })
       .select("usuarioClave")
       .lean();
@@ -73,13 +73,13 @@ export class ParticipanteService {
 
   async eliminar(id: string): Promise<void> {
     this.validarId(id);
-    await connectDB();
+    const Participante = modeloParticipante(await connectDB());
     await Participante.findByIdAndDelete(id);
   }
 
   /** Borra a todos (para empezar un sorteo nuevo). */
   async vaciar(): Promise<void> {
-    await connectDB();
+    const Participante = modeloParticipante(await connectDB());
     await Participante.deleteMany({});
   }
 

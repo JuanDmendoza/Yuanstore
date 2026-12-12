@@ -8,7 +8,8 @@ import { LimiteLoginService } from "@/src/services/LimiteLoginService";
 
 async function ipCliente(): Promise<string> {
   const h = await headers();
-  return h.get("x-forwarded-for")?.split(",")[0].trim() || h.get("x-real-ip") || "local";
+  // La pone Cloudflare y el cliente no puede falsificarla (a diferencia de x-forwarded-for).
+  return h.get("cf-connecting-ip") || h.get("x-forwarded-for")?.split(",")[0].trim() || "local";
 }
 
 /** Inicia sesión. Pensada para `useActionState`. */

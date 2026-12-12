@@ -1,6 +1,6 @@
 import { connectDB } from "@/src/lib/mongodb";
 import { hashPassword, verificarPassword } from "@/src/lib/password.mjs";
-import Admin from "@/src/models/Admin";
+import modeloAdmin from "@/src/models/Admin";
 
 export class AdminService {
   // Hash de relleno: si el usuario no existe se verifica igual, para que el tiempo
@@ -9,7 +9,7 @@ export class AdminService {
 
   /** `true` si usuario y contraseña son correctos. */
   async autenticar(usuario: unknown, password: unknown): Promise<boolean> {
-    await connectDB();
+    const Admin = modeloAdmin(await connectDB());
     const nombre = String(usuario ?? "").trim().toLowerCase();
     const admin = nombre ? await Admin.findOne({ usuario: nombre }).lean() : null;
     const valido = await verificarPassword(String(password ?? ""), admin?.passwordHash ?? AdminService.HASH_FALSO);
@@ -18,7 +18,7 @@ export class AdminService {
 
   /** Crea el admin o actualiza su contraseña. */
   async guardar(usuario: string, password: string): Promise<void> {
-    await connectDB();
+    const Admin = modeloAdmin(await connectDB());
     const passwordHash = await hashPassword(password);
     await Admin.findOneAndUpdate(
       { usuario: String(usuario).trim().toLowerCase() },

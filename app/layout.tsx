@@ -9,10 +9,8 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 // URL pública del sitio: necesaria para que las imágenes de Open Graph sean absolutas.
-// Define NEXT_PUBLIC_SITE_URL (ej. https://yuanstore.com); en Vercel se usa el dominio de producción.
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
+// Define NEXT_PUBLIC_SITE_URL (ej. https://yuanstore.com) en las variables de build.
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
 const titulo = "Yuan Store";
 const descripcion = "Frutas permanentes, gamepasses y skins de Blox Fruits. Pide fácil por WhatsApp.";

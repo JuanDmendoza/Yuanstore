@@ -1,4 +1,4 @@
-import mongoose, { type Model } from "mongoose";
+import mongoose, { type Connection, type Model } from "mongoose";
 
 /** Participante del sorteo: un documento por usuario de Roblox, con sus entradas acumuladas. */
 export interface ParticipanteDoc {
@@ -18,8 +18,6 @@ const ParticipanteSchema = new mongoose.Schema<ParticipanteDoc>(
   { timestamps: true, collection: "participantes" }
 );
 
-const Participante: Model<ParticipanteDoc> =
-  (mongoose.models.Participante as Model<ParticipanteDoc> | undefined) ??
-  mongoose.model<ParticipanteDoc>("Participante", ParticipanteSchema);
-
-export default Participante;
+export default function modeloParticipante(db: Connection): Model<ParticipanteDoc> {
+  return (db.models.Participante as Model<ParticipanteDoc> | undefined) ?? db.model<ParticipanteDoc>("Participante", ParticipanteSchema);
+}

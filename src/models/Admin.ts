@@ -1,4 +1,4 @@
-import mongoose, { type Model } from "mongoose";
+import mongoose, { type Connection, type Model } from "mongoose";
 
 export interface AdminDoc {
   usuario: string;
@@ -14,7 +14,6 @@ const AdminSchema = new mongoose.Schema<AdminDoc>(
   { timestamps: true }
 );
 
-const Admin: Model<AdminDoc> =
-  (mongoose.models.Admin as Model<AdminDoc> | undefined) ?? mongoose.model<AdminDoc>("Admin", AdminSchema);
-
-export default Admin;
+export default function modeloAdmin(db: Connection): Model<AdminDoc> {
+  return (db.models.Admin as Model<AdminDoc> | undefined) ?? db.model<AdminDoc>("Admin", AdminSchema);
+}

@@ -1,4 +1,4 @@
-import mongoose, { type Model } from "mongoose";
+import mongoose, { type Connection, type Model } from "mongoose";
 
 /**
  * Intentos fallidos de login del panel admin, por IP (guardada como hash SHA-256).
@@ -17,8 +17,6 @@ const IntentoLoginSchema = new mongoose.Schema<IntentoLoginDoc>({
   expiraEn: { type: Date, required: true, expires: 0 },
 });
 
-const IntentoLogin: Model<IntentoLoginDoc> =
-  (mongoose.models.IntentoLogin as Model<IntentoLoginDoc> | undefined) ??
-  mongoose.model<IntentoLoginDoc>("IntentoLogin", IntentoLoginSchema);
-
-export default IntentoLogin;
+export default function modeloIntentoLogin(db: Connection): Model<IntentoLoginDoc> {
+  return (db.models.IntentoLogin as Model<IntentoLoginDoc> | undefined) ?? db.model<IntentoLoginDoc>("IntentoLogin", IntentoLoginSchema);
+}
