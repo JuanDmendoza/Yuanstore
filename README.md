@@ -70,7 +70,7 @@ npx wrangler r2 bucket create yuan-store-cache
 npx wrangler d1 create yuan-store-tags   # copia el database_id a wrangler.jsonc
 ```
 
-**Variables:** en el panel de Cloudflare (Workers → yuan-store → Settings):
+**Variables:** en el panel de Cloudflare (Workers → yuanstore → Settings):
 
 - *Variables and secrets* (en tiempo de ejecución): `MONGODB_URI`, `CLOUDINARY_URL` y `SESSION_SECRET` como secretos, más `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`.
 - *Build variables* (si usas Workers Builds desde GitHub): todas las `NEXT_PUBLIC_*`, porque se incrustan en el código del navegador al compilar. Si despliegas desde tu equipo, se toman de `.env.local`.
